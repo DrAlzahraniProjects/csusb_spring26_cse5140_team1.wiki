@@ -1,7 +1,7 @@
 <html>
 <body>
 <!--StartFragment--><h1 data-start="545" data-end="603">🌟 CSE 5140 Computational Intelligence Project Wiki 🌟</h1>
-<h3 data-start="604" data-end="645">Team [Your Team Number] – Spring 2026</h3>
+<h3 data-start="604" data-end="645">Team 1 – Spring 2026</h3>
 <p data-start="647" data-end="750">Welcome! 🎉<br data-start="658" data-end="661">
 This Wiki is your complete guide to our semester-long Computational Intelligence project.</p>
 <p data-start="752" data-end="815">We will design, implement, and compare the three pillars of CI:</p>
