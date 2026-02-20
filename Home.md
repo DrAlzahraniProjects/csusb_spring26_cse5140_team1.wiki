@@ -36,8 +36,7 @@ The project is completed when all required notebooks run end-to-end in the requi
     <td width="52%" valign="top">
 
 ### Project Diagram
-<img width="640" height="1875" alt="team1_project_flowchart_colored" src="https://github.com/user-attachments/assets/2a7f7681-4b16-4d53-8880-9dd994a7dd11" />
-
+<img src="https://github.com/user-attachments/assets/67b91773-032f-4aac-b2b9-fed0bd6dacaa" width="100%"/>
     </td>
   </tr>
 </table>
