@@ -39,52 +39,37 @@ The project is governed by strict fairness, reproducibility, and evaluation cons
 
 >- How success is measured
 
-<table>
+<table style="width:100%; table-layout:fixed; border-collapse:collapse;">
   <tr>
-    <td width="50%" valign="top">
-
-### Table of Contents
-1. 🧩 [Step 1: Define the Prediction Goal](#step-1)  
-2. 🗂️ [Step 2: Prepare Data and Create Controlled Splits](#step-2)  
-3. 🧱 [Step 3: Build a Classical Baseline](#step-3)  
-4. 🧠 [Step 4: Implement a Neural Network Model](#step-4)  
-5. 🔍 [Step 5: Tune and Validate the Neural Network](#step-5)  
-6. 🧭 [Step 6: Analyze Feature Influence](#step-6)  
-7. 🧬 [Step 7: Optimize with an Evolutionary Algorithm](#step-7)  
-8. 🧩 [Step 8: Build a Fuzzy System Model](#step-8)  
-9. 📊 [Step 9: Compare All Approaches and Validate Conclusions](#step-9)  
-10. ✅ [Step 10: Finalize Reproducible Deliverables](#step-10)
-11. 🏁 [Final Perspective](#final-perspective)
-
+    <td style="width:42%; vertical-align:top; padding:12px;">
+      <h3>Table of Contents</h3>
+      <ol>
+        <li>🧩 <a href="#step-1">Step 1: Define the Prediction Goal</a></li>
+        <li>🗂️ <a href="#step-2">Step 2: Prepare Data and Create Controlled Splits</a></li>
+        <li>🧱 <a href="#step-3">Step 3: Build a Classical Baseline</a></li>
+        <li>🧠 <a href="#step-4">Step 4: Implement a Neural Network Model</a></li>
+        <li>🔍 <a href="#step-5">Step 5: Tune and Validate the Neural Network</a></li>
+        <li>🧭 <a href="#step-6">Step 6: Analyze Feature Influence</a></li>
+        <li>🧬 <a href="#step-7">Step 7: Optimize with an Evolutionary Algorithm</a></li>
+        <li>🧩 <a href="#step-8">Step 8: Build a Fuzzy System Model</a></li>
+        <li>📊 <a href="#step-9">Step 9: Compare All Approaches and Validate Conclusions</a></li>
+        <li>✅ <a href="#step-10">Step 10: Finalize Reproducible Deliverables</a></li>
+        <li>🏁 <a href="#final-perspective">Final Perspective</a></li>
+      </ol>
     </td>
-<td width="200%" valign="top" align="center">
 
-### Project Diagram
-<h3>Table of Contents</h3>
-<ol>
-  <li>🧩 <a href="#step-1">Step 1: Define the Prediction Goal</a></li>
-  <li>🗂️ <a href="#step-2">Step 2: Prepare Data and Create Controlled Splits</a></li>
-  <li>🧱 <a href="#step-3">Step 3: Build a Classical Baseline</a></li>
-  <li>🧠 <a href="#step-4">Step 4: Implement a Neural Network Model</a></li>
-  <li>🔍 <a href="#step-5">Step 5: Tune and Validate the Neural Network</a></li>
-  <li>🧭 <a href="#step-6">Step 6: Analyze Feature Influence</a></li>
-  <li>🧬 <a href="#step-7">Step 7: Optimize with an Evolutionary Algorithm</a></li>
-  <li>🧩 <a href="#step-8">Step 8: Build a Fuzzy System Model</a></li>
-  <li>📊 <a href="#step-9">Step 9: Compare All Approaches and Validate Conclusions</a></li>
-  <li>✅ <a href="#step-10">Step 10: Finalize Reproducible Deliverables</a></li>
-  <li>🏁 <a href="#final-perspective">Final Perspective</a></li>
-</ol>
-
-<hr/>
-
-<h3 align="center">Project Diagram</h3>
-<p align="center">
-  <a href="https://github.com/user-attachments/files/25553704/Project.Diagram.pdf">
-    <img src="https://github.com/user-attachments/assets/bb08f0ef-c5e5-4ed6-9b00-d06056d5c41d"
-         alt="Project Diagram"
-         style="width:95%; max-width:1600px; height:auto;" />
-  </a>
-</p>
+    <td style="width:58%; vertical-align:top; text-align:center; padding:12px;">
+      <h3>Project Diagram</h3>
+      <p style="margin:0;">
+        <a href="https://github.com/user-attachments/files/25553704/Project.Diagram.pdf">
+          <img src="https://github.com/user-attachments/assets/601ce356-6389-41e8-a558-a9fd1bcda5e6"
+               alt="Project Diagram"
+               style="width:100%; max-width:1400px; height:auto; display:block; margin:0 auto;" />
+        </a>
+      </p>
+    </td>
+  </tr>
+</table>
 ---
 <a id="step-1"></a>
 ## 🧩 Step 1: Define the Prediction Goal
