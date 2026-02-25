@@ -41,7 +41,7 @@ The project is completed when all required notebooks run end-to-end in the requi
      target="_blank">
     <img src="https://github.com/user-attachments/assets/bb08f0ef-c5e5-4ed6-9b00-d06056d5c41d"
          alt="Problem Diagram"
-         style="width:120%; max-width:900px; height:auto;" />
+         style="width:180%; max-width:900px; height:auto;" />
   </a>
 </p>
 
