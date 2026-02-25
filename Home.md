@@ -235,7 +235,7 @@ Design a PyTorch tabular NN with:
 
 Although tree models are often strong, NN is required because:
 
-* **It is a core CI paradigm **
+* **It is a core CI paradigm**
 
 * **It serves as the optimization target for EA** (Phase 2)
 
@@ -335,7 +335,7 @@ We must answer:
 
 FAQ notes:
 
-* **Correlated features share attribution **
+* **Correlated features share attribution**
 
 Solution:
 
@@ -408,7 +408,7 @@ This directly tests H3.
 
 ### ⚠ Scalability Constraint
 
-Rules grow combinatorially with features
+Rules grow combinatorically with features
 
 We must:
 
@@ -439,7 +439,7 @@ We compare:
 
 FAQ states:
 
-* **Raw RMSE depends on unit scale **
+* **Raw RMSE depends on unit scale**
 We use:
 
 * **R²**
@@ -491,7 +491,7 @@ NRP provides:
 
 * **Controlled environment**
 
-* **Fair compute comparison **
+* **Fair compute comparison**
 
 ### ⚠ Sources of Nondeterminism
 
