@@ -39,6 +39,8 @@ The project is completed when all required notebooks run end-to-end in the requi
 <img alt="team1_project_flowchart_balanced" src="https://github.com/user-attachments/assets/dbd45ace-6764-4af6-9085-f6a0a2d93001"
      style="height:500px; width:auto; display:block; margin:0 auto;" />
 
+[Problem diagram.pdf](https://github.com/user-attachments/files/25551150/Problem.diagram.pdf)
+
 </td>
 </table>
 
