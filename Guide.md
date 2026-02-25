@@ -57,7 +57,7 @@ The project is governed by strict fairness, reproducibility, and evaluation cons
 11. 🏁 [Final Perspective](#final-perspective)
 
     </td>
-<td width="120%" valign="top" align="center">
+<td width="200%" valign="top" align="center">
 
 ### Project Diagram
 <p align="center">
