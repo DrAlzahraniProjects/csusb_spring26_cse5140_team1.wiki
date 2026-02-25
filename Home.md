@@ -33,7 +33,7 @@ The project is completed when all required notebooks run end-to-end in the requi
 10. ✅ [Step 10: Finalize Reproducible Deliverables](#step-10)
 
     </td>
-<td width="50%" valign="top" align="center">
+<td width="120%" valign="top" align="center">
 
 ### Project Diagram
 <p align="center">
