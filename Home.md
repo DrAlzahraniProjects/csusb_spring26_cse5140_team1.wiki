@@ -36,14 +36,10 @@ The project is completed when all required notebooks run end-to-end in the requi
 <td width="50%" valign="top" align="center">
 
 ### Project Diagram
-<img alt="team1_project_flowchart_balanced" src="https://github.com/user-attachments/assets/dbd45ace-6764-4af6-9085-f6a0a2d93001"
-     style="height:500px; width:auto; display:block; margin:0 auto;" />
-[![Problem Diagram Preview](https://github.com/user-attachments/assets/9ce25776-ab54-47d5-a80b-f0c4d7a87121)](https://github.com/user-attachments/files/25551150/Problem.diagram.pdf)
-
 <p align="center">
-  <a href="https://github.com/user-attachments/files/25551150/Problem.diagram.pdf"
+  <a href="https://github.com/user-attachments/files/25553704/Project.Diagram.pdf"
      target="_blank">
-    <img src="https://github.com/user-attachments/assets/9ce25776-ab54-47d5-a80b-f0c4d7a87121"
+    <img src="https://github.com/user-attachments/assets/bb08f0ef-c5e5-4ed6-9b00-d06056d5c41d"
          alt="Problem Diagram"
          style="width:80%; max-width:900px; height:auto;" />
   </a>
