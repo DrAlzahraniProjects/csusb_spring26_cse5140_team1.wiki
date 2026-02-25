@@ -54,6 +54,7 @@ The project is governed by strict fairness, reproducibility, and evaluation cons
 8. 🧩 [Step 8: Build a Fuzzy System Model](#step-8)  
 9. 📊 [Step 9: Compare All Approaches and Validate Conclusions](#step-9)  
 10. ✅ [Step 10: Finalize Reproducible Deliverables](#step-10)
+11. 🏁 [Final Perspective](#final-perspective)
 
     </td>
 <td width="120%" valign="top" align="center">
@@ -515,8 +516,8 @@ We mitigate with:
 * **Clean environment documentation**
 
 ---
-<a id="Final Perspective"></a>
-🏁 Final Perspective
+<a id="final-perspective"></a>
+## 🏁 Final Perspective
 
 This project is not just about “who gets better RMSE.”
 
