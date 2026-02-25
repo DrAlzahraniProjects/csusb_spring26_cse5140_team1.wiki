@@ -40,6 +40,15 @@ The project is completed when all required notebooks run end-to-end in the requi
      style="height:500px; width:auto; display:block; margin:0 auto;" />
 [![Problem Diagram Preview](https://github.com/user-attachments/assets/9ce25776-ab54-47d5-a80b-f0c4d7a87121)](https://github.com/user-attachments/files/25551150/Problem.diagram.pdf)
 
+<p align="center">
+  <a href="https://github.com/user-attachments/files/25551150/Problem.diagram.pdf"
+     target="_blank">
+    <img src="https://github.com/user-attachments/assets/9ce25776-ab54-47d5-a80b-f0c4d7a87121"
+         alt="Problem Diagram"
+         style="width:80%; max-width:900px; height:auto;" />
+  </a>
+</p>
+
 </table>
 
 ---
