@@ -60,17 +60,31 @@ The project is governed by strict fairness, reproducibility, and evaluation cons
 <td width="200%" valign="top" align="center">
 
 ### Project Diagram
+<h3>Table of Contents</h3>
+<ol>
+  <li>🧩 <a href="#step-1">Step 1: Define the Prediction Goal</a></li>
+  <li>🗂️ <a href="#step-2">Step 2: Prepare Data and Create Controlled Splits</a></li>
+  <li>🧱 <a href="#step-3">Step 3: Build a Classical Baseline</a></li>
+  <li>🧠 <a href="#step-4">Step 4: Implement a Neural Network Model</a></li>
+  <li>🔍 <a href="#step-5">Step 5: Tune and Validate the Neural Network</a></li>
+  <li>🧭 <a href="#step-6">Step 6: Analyze Feature Influence</a></li>
+  <li>🧬 <a href="#step-7">Step 7: Optimize with an Evolutionary Algorithm</a></li>
+  <li>🧩 <a href="#step-8">Step 8: Build a Fuzzy System Model</a></li>
+  <li>📊 <a href="#step-9">Step 9: Compare All Approaches and Validate Conclusions</a></li>
+  <li>✅ <a href="#step-10">Step 10: Finalize Reproducible Deliverables</a></li>
+  <li>🏁 <a href="#final-perspective">Final Perspective</a></li>
+</ol>
+
+<hr/>
+
+<h3 align="center">Project Diagram</h3>
 <p align="center">
-  <a href="https://github.com/user-attachments/files/25553704/Project.Diagram.pdf"
-     target="_blank">
+  <a href="https://github.com/user-attachments/files/25553704/Project.Diagram.pdf">
     <img src="https://github.com/user-attachments/assets/bb08f0ef-c5e5-4ed6-9b00-d06056d5c41d"
-         alt="Problem Diagram"
-         style="width:180%; max-width:900px; height:auto;" />
+         alt="Project Diagram"
+         style="width:95%; max-width:1600px; height:auto;" />
   </a>
 </p>
-
-</table>
-
 ---
 <a id="step-1"></a>
 ## 🧩 Step 1: Define the Prediction Goal
