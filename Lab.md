@@ -3,8 +3,9 @@
 ---
 
 # 🔄 Phase 1 Flowchart
-
-![Phase 1 Flowchart](Problem%20diagram.png)
+<p align="center">
+<img width="600" height="1000" alt="Problem diagram" src="https://github.com/user-attachments/assets/4225d750-3e7e-4c04-acf6-f96e3fedd720" />
+ </p>
 
 ---
 
