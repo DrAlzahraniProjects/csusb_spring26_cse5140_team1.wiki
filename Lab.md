@@ -4,7 +4,7 @@
 
 <table>
 <tr>
-<td width="30%" valign="top">
+<td width="35%" valign="top">
 <p></p><br />
 <p></p><br />
 <p></p><br />
@@ -27,7 +27,7 @@
 <li>🔁 <a href="#-reproducibility-notes">Reproducibility Notes</a></li>
 </ol>
 </td>
-<td width="70%" valign="top" align="center">
+<td width="65%" valign="top" align="center">
 
 <h3>Phase 1 Flowchart</h3>
 
