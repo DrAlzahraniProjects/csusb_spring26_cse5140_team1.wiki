@@ -2,25 +2,29 @@
 
 ---
 
-## Table of Contents
-
-1. 🧠 [Phase 1 Overview](#-phase-1-overview)  
-2. 📊 [Dataset & Splitting Strategy](#-dataset--splitting-strategy)  
-3. 🧱 [Classical Baseline](#-classical-baseline)  
-4. 🧠 [Neural Network Architecture](#-neural-network-architecture)  
-5. 🔍 [Hyperparameter Tuning](#-hyperparameter-tuning)  
-6. 📈 [Final Evaluation](#-final-evaluation)  
-7. 🧭 [Feature Importance](#-feature-importance)  
-8. 🧪 [Hypothesis H1 Test](#-hypothesis-h1-test)  
-9. 🔁 [Reproducibility Notes](#-reproducibility-notes)  
-
----
-
-# 🔄 Phase 1 Flowchart
-
-<img width="579" height="1636" alt="Problem diagram (1)" src="https://github.com/user-attachments/assets/71cc2b78-c239-42d7-938b-d4ba413d0865" />
-
-<img width="100%" height="100%" alt="Solution diagram" src="https://github.com/user-attachments/assets/8c1ff9c6-160a-47b3-85d9-370cbcb3bd13" />
+<table>
+<tr>
+<td width="45%" valign="top">
+<h3>Table of Contents</h3>
+<ol>
+<li>🧠 <a href="#-phase-1-overview">Phase 1 Overview</a></li>
+<li>📊 <a href="#-dataset--splitting-strategy">Dataset &amp; Splitting Strategy</a></li>
+<li>🧱 <a href="#-classical-baseline">Classical Baseline</a></li>
+<li>🧠 <a href="#-neural-network-architecture">Neural Network Architecture</a></li>
+<li>🔍 <a href="#-hyperparameter-tuning">Hyperparameter Tuning</a></li>
+<li>📈 <a href="#-final-evaluation">Final Evaluation</a></li>
+<li>🧭 <a href="#-feature-importance">Feature Importance</a></li>
+<li>🧪 <a href="#-hypothesis-h1-test">Hypothesis H1 Test</a></li>
+<li>🔁 <a href="#-reproducibility-notes">Reproducibility Notes</a></li>
+<li>✅ <a href="#-phase-1-completion-checklist">Phase 1 Completion Checklist</a></li>
+</ol>
+</td>
+<td width="55%" valign="top" align="center">
+<h3>Phase 1 Flowchart</h3>
+<img alt="Solution diagram" src="https://github.com/user-attachments/assets/8c1ff9c6-160a-47b3-85d9-370cbcb3bd13" style="width:100%; max-width:450px; height:auto; display:block; margin:0 auto;"/>
+</td>
+</tr>
+</table>
 
 ---
 
