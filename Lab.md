@@ -13,7 +13,6 @@
 7. 🧭 [Feature Importance](#-feature-importance)  
 8. 🧪 [Hypothesis H1 Test](#-hypothesis-h1-test)  
 9. 🔁 [Reproducibility Notes](#-reproducibility-notes)  
-10. ✅ [Phase 1 Completion Checklist](#-phase-1-completion-checklist)
 
 ---
 
