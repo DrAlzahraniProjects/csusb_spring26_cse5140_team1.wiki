@@ -62,15 +62,16 @@ The project is governed by strict fairness, reproducibility, and evaluation cons
       <h3>Project Diagram</h3>
       <p style="margin:0;">
         <a href="https://github.com/user-attachments/files/25553704/Project.Diagram.pdf">
-          <img src="https://github.com/user-attachments/assets/31bf2b6c-e980-4d04-b943-647d3dda3588"
-               alt="Project Diagram"
-               style="width:100%; max-width:1400p
+          <img 
+            src="https://github.com/user-attachments/assets/31bf2b6c-e980-4d04-b943-647d3dda3588"
+            alt="Project Diagram"
+            style="width:100%; max-width:1400px; height:auto; display:block; margin:0 auto;"
+          />
         </a>
       </p>
     </td>
   </tr>
 </table>
-
 ---
 
 <a id="step-1"></a>
