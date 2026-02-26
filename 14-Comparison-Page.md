@@ -59,12 +59,40 @@ but to understand trade-offs.</p>
 </blockquote>
 <hr data-start="6189" data-end="6192">
 <h1 data-start="6194" data-end="6222">📊 Side-by-Side Comparison</h1>
-<div class="TyagGW_tableContainer"><div tabindex="-1" class="group TyagGW_tableWrapper flex flex-col-reverse w-fit">
-Method | Accuracy | Optimization Power | Interpretability | Compute Cost
--- | -- | -- | -- | --
-Neural Network | High | Moderate | Low | Moderate
-EA-Optimized NN | Very High | High | Low | High
-Fuzzy System | Moderate | Low | Very High | Low–Moderate
+<table border="1" cellpadding="8" cellspacing="0" style="border-collapse: collapse; width: 100%; text-align: left;">
+  <thead style="background-color: #f2f2f2;">
+    <tr>
+      <th>CI Method</th>
+      <th>Primary Role</th>
+      <th>Strengths</th>
+      <th>Weaknesses</th>
+      <th>Compute Cost</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td><strong>Neural Network (NN)</strong></td>
+      <td>Primary predictive model (Phase 1)</td>
+      <td>Strong nonlinear modeling, high accuracy when tuned</td>
+      <td>Lower interpretability, sensitive to hyperparameters</td>
+      <td>Moderate</td>
+    </tr>
+    <tr>
+      <td><strong>EA-Optimized NN</strong></td>
+      <td>Optimization-enhanced NN (Phase 2)</td>
+      <td>Improved performance via search over architectures & hyperparameters</td>
+      <td>Compute-intensive, sensitive to EA settings</td>
+      <td>High</td>
+    </tr>
+    <tr>
+      <td><strong>Fuzzy System (FS)</strong></td>
+      <td>Interpretable rule-based model (Phase 3)</td>
+      <td>Transparent logic, human-readable rules</td>
+      <td>May sacrifice some predictive accuracy, scalability limits</td>
+      <td>Low–Moderate</td>
+    </tr>
+  </tbody>
+</table>
 
 </div></div>
 <p data-start="7237" data-end="7260">This directly supports:</p>
