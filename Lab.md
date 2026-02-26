@@ -412,18 +412,3 @@ All final experiments are executed on:
 - Holdout untouched until final step
 
 ---
-
-# ✅ Phase 1 Completion Checklist
-
-- [x] 1M row limit enforced  
-- [x] Fixed-seed shuffle  
-- [x] 50% holdout reserved  
-- [x] Baseline implemented & tuned  
-- [x] NN implemented with regularization  
-- [x] Validation-only model selection  
-- [x] One-time holdout evaluation  
-- [x] Feature importance analyzed  
-- [x] H1 evaluated  
-- [x] Notebook runs end-to-end on NRP  
-
----
