@@ -141,8 +141,9 @@ Outstanding contributors on the winning team receive **bonus points** toward the
 - 🔥 [PyTorch](Pytorch) — The deep learning framework we use
 - 🛠️ [Feature Engineering](Feature-engineering) — Turning raw data into powerful inputs
 - 📊 [Regression & Prediction](Regression-and-prediction) — Predicting trip duration
+- 🧬 [Evolutionary Algorithms](Evolutionary-Algorithms-(EA)) — Nature-inspired optimization
+- ⚖️ [Comparing NN, EA, and FS](14-Comparison-Page) — Method trade-offs
 - 🧠 Neural Networks — _Coming soon_
-- 🧬 Evolutionary Algorithms — _Coming soon_
 - 🔍 Fuzzy Systems — _Coming soon_
 - 🖥️ NRP JupyterHub — _Coming soon_
 - 🔄 Reproducibility in ML — _Coming soon_
@@ -150,8 +151,15 @@ Outstanding contributors on the winning team receive **bonus points** toward the
 - 🔧 Hyperparameter Tuning — _Coming soon_
 - ⚡ Optimization in ML — _Coming soon_
 - 🔎 Model Interpretability — _Coming soon_
-- 🚕 NYC Taxi Dataset — _Coming soon_
-- ⚖️ Comparing NN, EA, and FS — _Coming soon_
+
+
+### 🧪 Lab Sections (Phase 1)
+- 📊 Dataset & Splitting Strategy
+- 🏗️ Classical Baseline
+- 🧠 Neural Network Architecture
+- 🔧 Hyperparameter Tuning
+- 📈 Final Evaluation
+- 🎯 Feature Importance
 
 ---
 
