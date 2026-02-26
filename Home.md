@@ -4,7 +4,7 @@
 <!-- ===================================================== -->
 
 <p align="center">
-  <img src="INSERT_TEAM_BANNER_IMAGE_LINK_HERE" alt="Team 1 Banner" width="100%">
+  <img src="https://github.com/user-attachments/assets/bc6a3363-c022-405d-b2f7-9796b4272316" alt="Team 1 Banner" width="100%">
 </p>
 
 # 🧠 CSE 5140 – Computational Intelligence Project  
