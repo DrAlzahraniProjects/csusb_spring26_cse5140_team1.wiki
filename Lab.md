@@ -114,16 +114,20 @@ The holdout set is evaluated exactly once.
 ## 🔢 Code: Data Splitting
 
 ```python
+# Split once to create a strict final holdout set.
+# Why: the holdout must never be used during tuning/selection to prevent leakage.
 X_dev, X_holdout, y_dev, y_holdout = train_test_split(
     X, y,
-    test_size=0.5,
-    random_state=42
+    test_size=0.5,      # 50% final holdout
+    random_state=42     # fixed seed for reproducibility
 )
 
+# Split the remaining development set into train/validation.
+# Why: validation is used for model selection and tuning; training is used to fit parameters.
 X_train, X_val, y_train, y_val = train_test_split(
     X_dev, y_dev,
-    test_size=1/3,
-    random_state=42
+    test_size=1/3,      # dev = 2/3 train, 1/3 validation
+    random_state=42     # fixed seed for reproducibility
 )
 ```
 
@@ -164,9 +168,16 @@ Without a baseline:
 ## 🔢 Code: Baseline Model
 
 ```python
+# Ridge is a regularized linear baseline.
+# Why: provides a strong, fair reference point and reduces overfitting vs plain linear regression.
 model = Ridge(alpha=best_alpha)
+
+# Fit baseline only on the training split.
+# Why: keep validation reserved for selection/evaluation.
 model.fit(X_train, y_train)
 
+# Predict on validation for comparison/tuning.
+# Why: all model selection should be based on validation, not holdout.
 val_preds = model.predict(X_val)
 ```
 
@@ -207,18 +218,27 @@ These mechanisms help reduce overfitting and improve generalization.
 
 ```python
 class TabularNN(nn.Module):
+    # Simple MLP for tabular regression.
+    # Why: MLPs are a standard NN baseline for tabular data; nonlinear layers can capture interactions
+    # that linear models cannot.
     def __init__(self, input_dim):
         super().__init__()
+
+        # Sequential stack of layers:
+        # - Linear -> ReLU for nonlinearity
+        # - Dropout for regularization (reduces overfitting)
+        # - Final Linear outputs a single regression value
         self.model = nn.Sequential(
-            nn.Linear(input_dim, 128),
-            nn.ReLU(),
-            nn.Dropout(0.3),
-            nn.Linear(128, 64),
-            nn.ReLU(),
-            nn.Linear(64, 1)
+            nn.Linear(input_dim, 128),  # first hidden layer
+            nn.ReLU(),                  # nonlinearity
+            nn.Dropout(0.3),            # regularization
+            nn.Linear(128, 64),         # second hidden layer
+            nn.ReLU(),                  # nonlinearity
+            nn.Linear(64, 1)            # output layer (regression)
         )
 
     def forward(self, x):
+        # Forward pass: returns model prediction for inputs x
         return self.model(x)
 ```
 
@@ -263,9 +283,18 @@ A properly tuned NN includes:
 ## 🔢 Code: Tuning Loop (Simplified)
 
 ```python
+# Iterate over candidate hyperparameter configurations.
+# Why: controlled tuning improves performance while respecting a fixed trial budget.
 for config in search_space:
+    # Create a fresh model per config to avoid cross-trial contamination.
     model = TabularNN(...)
+
+    # Train model parameters on training split only.
+    # Why: training should never look at validation/holdout labels for updates.
     train_model(...)
+
+    # Evaluate on validation to choose the best config.
+    # Why: selection must be strictly validation-based; holdout is reserved for the one-time final test.
     val_score = evaluate(model, X_val)
 ```
 
@@ -290,7 +319,12 @@ If holdout were used:
 After selecting the best configuration:
 
 ```python
+# Fit the selected best model on the full training data (train + possibly dev, depending on your pipeline).
+# Why: once hyperparameters are chosen, we use as much non-holdout data as allowed to fit the final model.
 best_model.fit(X_train_full)
+
+# Predict once on the untouched holdout.
+# Why: holdout is evaluated exactly once to preserve an unbiased estimate of generalization.
 holdout_preds = best_model.predict(X_holdout)
 ```
 
@@ -329,10 +363,13 @@ This helps answer:
 ## 🔢 Code: Permutation Importance
 
 ```python
+# Permutation importance estimates how much each feature matters by shuffling it
+# and measuring the drop in performance.
+# Why: provides a model-agnostic interpretability method for both baselines and NNs.
 result = permutation_importance(
     best_model, X_val, y_val,
-    n_repeats=5,
-    random_state=42
+    n_repeats=5,        # repeats improve stability of the estimate
+    random_state=42     # fixed seed for reproducibility
 )
 ```
 
