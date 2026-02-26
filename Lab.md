@@ -4,9 +4,33 @@
 
 # 🔄 Phase 1 Flowchart
 
-<p align="center">
+<table>
+  <tr>
+    <td width="45%" valign="top">
+
+## Table of Contents
+
+1. 🧠 [Phase 1 Overview](#-phase-1-overview)  
+2. 📊 [Dataset & Splitting Strategy](#-dataset--splitting-strategy)  
+3. 🧱 [Classical Baseline](#-classical-baseline)  
+4. 🧠 [Neural Network Architecture](#-neural-network-architecture)  
+5. 🔍 [Hyperparameter Tuning](#-hyperparameter-tuning)  
+6. 📈 [Final Evaluation](#-final-evaluation)  
+7. 🧭 [Feature Importance](#-feature-importance)  
+8. 🧪 [Hypothesis H1 Test](#-hypothesis-h1-test)  
+9. 🔁 [Reproducibility Notes](#-reproducibility-notes)  
+10. ✅ [Phase 1 Completion Checklist](#-phase-1-completion-checklist)
+
+    </td>
+    <td width="55%" valign="top" align="center">
+
+### Phase 1 Flowchart
+
 <img width="290" height="818" alt="Problem diagram (2)" src="https://github.com/user-attachments/assets/036a3aa1-0f26-4ed9-938e-3e9b5bf0453a" />
-</p>
+
+    </td>
+  </tr>
+</table>
 
 ---
 
