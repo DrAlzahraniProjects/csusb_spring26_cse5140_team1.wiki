@@ -2,12 +2,6 @@
 
 ---
 
-# 🔄 Phase 1 Flowchart
-
-<table>
-  <tr>
-    <td width="45%" valign="top">
-
 ## Table of Contents
 
 1. 🧠 [Phase 1 Overview](#-phase-1-overview)  
@@ -21,16 +15,11 @@
 9. 🔁 [Reproducibility Notes](#-reproducibility-notes)  
 10. ✅ [Phase 1 Completion Checklist](#-phase-1-completion-checklist)
 
-    </td>
-    <td width="55%" valign="top" align="center">
+---
 
-### Phase 1 Flowchart
+# 🔄 Phase 1 Flowchart
 
-<img width="290" height="818" alt="Problem diagram (2)" src="https://github.com/user-attachments/assets/036a3aa1-0f26-4ed9-938e-3e9b5bf0453a" />
-
-    </td>
-  </tr>
-</table>
+<img width="579" height="1636" alt="Problem diagram (1)" src="https://github.com/user-attachments/assets/71cc2b78-c239-42d7-938b-d4ba413d0865" />
 
 ---
 
