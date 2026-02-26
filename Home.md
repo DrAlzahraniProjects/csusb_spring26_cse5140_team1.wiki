@@ -142,10 +142,10 @@ Outstanding contributors on the winning team receive **bonus points** toward the
 - 🛠️ [Feature Engineering](Feature-engineering) — Turning raw data into powerful inputs
 - 📊 [Regression & Prediction](Regression-and-prediction) — Predicting trip duration
 - 🧬 [Evolutionary Algorithms](Evolutionary-Algorithms-(EA)) — Nature-inspired optimization
-- ⚖️ [Comparing NN, EA, and FS](14-Comparison-Page) — Method trade-offs
+- ⚖️ [Comparing NN, EA, and FS](Comparing-NN,-EA,-FS) — Method trade-offs
 - 🧠 Neural Networks — _Coming soon_
 - 🔍 Fuzzy Systems — _Coming soon_
-- 🖥️ NRP JupyterHub — _Coming soon_
+- 🖥️ [NRP JupyterHub](NRP-JupyterHub) — Our supercomputer
 - 🔄 Reproducibility in ML — _Coming soon_
 - 📏 Evaluation Metrics — _Coming soon_
 - 🔧 Hyperparameter Tuning — _Coming soon_
