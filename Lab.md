@@ -21,7 +21,7 @@
 
 <img width="579" height="1636" alt="Problem diagram (1)" src="https://github.com/user-attachments/assets/71cc2b78-c239-42d7-938b-d4ba413d0865" />
 
-<img width="3589" height="4409" alt="Solution diagram" src="https://github.com/user-attachments/assets/8c1ff9c6-160a-47b3-85d9-370cbcb3bd13" />
+<img width="579" height="4409" alt="Solution diagram" src="https://github.com/user-attachments/assets/8c1ff9c6-160a-47b3-85d9-370cbcb3bd13" />
 
 ---
 
