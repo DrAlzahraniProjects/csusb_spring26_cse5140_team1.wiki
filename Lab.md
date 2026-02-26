@@ -3,9 +3,10 @@
 ---
 
 # 🔄 Phase 1 Flowchart
+
 <p align="center">
-<img width="600" height="1000" alt="Problem diagram" src="https://github.com/user-attachments/assets/4225d750-3e7e-4c04-acf6-f96e3fedd720" />
- </p>
+<img width="290" height="818" alt="Problem diagram (2)" src="https://github.com/user-attachments/assets/036a3aa1-0f26-4ed9-938e-3e9b5bf0453a" />
+</p>
 
 ---
 
