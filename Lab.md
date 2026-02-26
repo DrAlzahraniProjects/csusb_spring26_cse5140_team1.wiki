@@ -14,9 +14,6 @@
 <p></p><br />
 <p></p><br />
 <p></p><br />
-<p></p><br />
-<p></p><br />
-<p></p><br />
 <h3>Table of Contents</h3>
 <ol>
 <li>🧠 <a href="#-phase-1-overview">Phase 1 Overview</a></li>
