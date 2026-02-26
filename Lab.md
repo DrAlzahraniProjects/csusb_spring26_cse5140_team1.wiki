@@ -20,8 +20,11 @@
 </ol>
 </td>
 <td width="55%" valign="top" align="center">
+
 <h3>Phase 1 Flowchart</h3>
-<img alt="Solution diagram" src="https://github.com/user-attachments/assets/8c1ff9c6-160a-47b3-85d9-370cbcb3bd13" style="width:100%; max-width:450px; height:auto; display:block; margin:0 auto;"/>
+
+<img alt="Solution diagram" src="https://github.com/user-attachments/assets/b97bc78a-a9f1-4654-96a1-127f9789702b" style="width:100%; max-width:450px; height:auto; display:block; margin:0 auto;"/>
+
 </td>
 </tr>
 </table>
