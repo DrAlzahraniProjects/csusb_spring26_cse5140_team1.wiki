@@ -16,7 +16,6 @@
 <li>🧭 <a href="#-feature-importance">Feature Importance</a></li>
 <li>🧪 <a href="#-hypothesis-h1-test">Hypothesis H1 Test</a></li>
 <li>🔁 <a href="#-reproducibility-notes">Reproducibility Notes</a></li>
-<li>✅ <a href="#-phase-1-completion-checklist">Phase 1 Completion Checklist</a></li>
 </ol>
 </td>
 <td width="55%" valign="top" align="center">
