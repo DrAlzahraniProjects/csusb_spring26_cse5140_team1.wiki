@@ -204,6 +204,7 @@ This setup makes sure:
 
 ---
 
+<h1 id="feature-engineering-preprocessing">🛠️ Feature Engineering & Preprocessing</h1>
 # 🛠️ Feature Engineering & Preprocessing
 
 ---
