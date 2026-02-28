@@ -192,6 +192,127 @@ This setup makes sure:
 
 ---
 
+# 🛠️ Feature Engineering & Preprocessing
+
+## Why Feature Engineering Matters
+
+Our dataset is tabular, so we need to convert raw columns into model-friendly numeric features that capture:
+
+- **Time patterns** (rush hour, weekday vs weekend)
+
+- **Spatial movement** (how far the taxi traveled)
+
+- **Trip context** (passengers, flags, vendor)
+
+This also makes RQ2 (feature influence) possible later.
+
+## Feature Families Implemented (from our notebook)
+### 🕒 Temporal Features
+
+We parse `pickup_datetime` and generate:
+
+- `pickup_hour`, `pickup_dow`, `pickup_month`
+
+- **cyclical encodings:** `hour_sin`, `hour_cos`, `dow_sin`, `dow_cos`
+
+### 📍 Spatial / Distance Features
+
+From pickup/dropoff lat/lon we generate:
+
+- `delta_lat`, `delta_lon`
+
+- `haversine_km` **distance**
+
+### 👥 Trip Context + Simple Flags
+
+- `passenger_count`
+
+- `store_and_fwd_Y`
+
+- **one-hot encoding for** `vendor_id`
+
+## 🔢 Code: Feature Builder
+
+'def haversine_km(lat1, lon1, lat2, lon2):
+    """Vectorized Haversine distance in km."""
+    R = 6371.0
+    lat1 = np.radians(lat1); lon1 = np.radians(lon1)
+    lat2 = np.radians(lat2); lon2 = np.radians(lon2)
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+    a = np.sin(dlat/2.0)**2 + np.cos(lat1)*np.cos(lat2)*np.sin(dlon/2.0)**2
+    return 2 * R * np.arcsin(np.sqrt(a))
+
+def build_features(dfin: pd.DataFrame) -> pd.DataFrame:
+    X = pd.DataFrame(index=dfin.index)
+
+    # Temporal
+    dt = pd.to_datetime(dfin["pickup_datetime"], errors="coerce")
+    X["pickup_hour"]  = dt.dt.hour.fillna(0).astype(int)
+    X["pickup_dow"]   = dt.dt.dayofweek.fillna(0).astype(int)
+    X["pickup_month"] = dt.dt.month.fillna(0).astype(int)
+
+    X["hour_sin"] = np.sin(2*np.pi*X["pickup_hour"]/24)
+    X["hour_cos"] = np.cos(2*np.pi*X["pickup_hour"]/24)
+    X["dow_sin"]  = np.sin(2*np.pi*X["pickup_dow"]/7)
+    X["dow_cos"]  = np.cos(2*np.pi*X["pickup_dow"]/7)
+
+    # Spatial
+    X["delta_lat"] = (dfin["dropoff_latitude"] - dfin["pickup_latitude"]).astype(float)
+    X["delta_lon"] = (dfin["dropoff_longitude"] - dfin["pickup_longitude"]).astype(float)
+    X["haversine_km"] = haversine_km(
+        dfin["pickup_latitude"].astype(float),
+        dfin["pickup_longitude"].astype(float),
+        dfin["dropoff_latitude"].astype(float),
+        dfin["dropoff_longitude"].astype(float),
+    )
+
+    # Proxies
+    X["passenger_count"] = pd.to_numeric(dfin["passenger_count"], errors="coerce").fillna(0.0)
+    X["store_and_fwd_Y"] = (dfin["store_and_fwd_flag"].astype(str).str.upper() == "Y").astype(int)
+
+    vendor_oh = pd.get_dummies(dfin["vendor_id"].astype(str), prefix="vendor", drop_first=False)
+    X = pd.concat([X, vendor_oh], axis=1)
+
+    X = X.replace([np.inf, -np.inf], np.nan).fillna(0.0)
+    return X'
+
+## Column Alignment (Prevents One-Hot Mismatch)
+
+Because `get_dummies()` can create different columns per split, we lock the training columns and reindex validation/holdout to match:
+
+'X_train = build_features(train_df)
+feature_cols = X_train.columns
+
+X_val = build_features(val_df).reindex(columns=feature_cols, fill_value=0.0)'
+
+## Standardization (Train Stats Only)
+
+We standardize using training mean/std only (prevents leakage and stabilizes optimization):
+
+'mu = X_train.mean()
+sigma = X_train.std().replace(0, 1)
+
+X_train_s = (X_train - mu) / sigma
+X_val_s   = (X_val   - mu) / sigma'
+
+Target Transform + Safety Clipping
+
+We train in log-space (`log1p`) for stability, and we clip predictions to avoid absurd values:
+
+'CLIP_MIN = -2.0
+CLIP_MAX = 13.0  # tighter cap; prevents absurd durations
+
+def safe_expm1(yhat_log, clip_min=CLIP_MIN, clip_max=CLIP_MAX):
+    yhat_log = np.asarray(yhat_log).reshape(-1)
+    yhat_log = np.clip(yhat_log, clip_min, clip_max)
+    return np.expm1(yhat_log)
+
+y_train_log = np.log1p(y_train)
+y_val_log   = np.log1p(y_val)'
+
+
+
 # 🧱 Classical Baseline
 
 ---
