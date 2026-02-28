@@ -24,12 +24,12 @@
 <li>📈 <a href="#-final-evaluation">Final Evaluation</a></li>
 <li>🧭 <a href="#-feature-importance">Feature Importance</a></li>
 <li>🧪 <a href="#-hypothesis-h1-test">Hypothesis H1 Test</a></li>
-<li>🔁 <a href="#-reproducibility-notes">Reproducibility Notes</a></li>
 </ol>
 </td>
 <td width="65%" valign="top" align="center">
 
 <h3>Phase 1 Flowchart</h3>
+
 
 <img alt="Solution diagram" src="https://github.com/user-attachments/assets/b97bc78a-a9f1-4654-96a1-127f9789702b" style="width:100%; max-width:450px; height:auto; display:block; margin:0 auto;"/>
 
