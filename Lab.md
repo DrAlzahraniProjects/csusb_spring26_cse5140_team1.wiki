@@ -16,6 +16,10 @@
 <ol>
 <li>🧠 <a href="#-phase-1-overview">Phase 1 Overview</a></li>
 <li>📊 <a href="#-dataset--splitting-strategy">Dataset &amp; Splitting Strategy</a></li>
+<li>🛠️ <a href="#-feature-engineering--preprocessing">Feature Engineering &amp; Preprocessing</a></li>
+
+ 🛠️ Feature Engineering & Preprocessing
+
 <li>🧱 <a href="#-classical-baseline">Classical Baseline</a></li>
 <li>🧠 <a href="#-neural-network-architecture">Neural Network Architecture</a></li>
 <li>🔍 <a href="#-hyperparameter-tuning">Hyperparameter Tuning</a></li>
@@ -204,6 +208,8 @@ This setup makes sure:
 ---
 
 # 🛠️ Feature Engineering & Preprocessing
+
+---
 
 ## Why Feature Engineering Matters
 
