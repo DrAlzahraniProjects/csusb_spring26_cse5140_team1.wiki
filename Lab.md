@@ -30,8 +30,6 @@
 
 <h3>Phase 1 Flowchart</h3>
 
-<img width="669" height="881" alt="flwochat" src="https://github.com/user-attachments/assets/9d123311-035f-4c5c-bca9-154a140940e6" />
-
 <img alt="Solution diagram" src="https://github.com/user-attachments/assets/9d123311-035f-4c5c-bca9-154a140940e6" style="width:100%; max-width:450px; height:auto; display:block; margin:0 auto;"/>
 
 </td>
