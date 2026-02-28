@@ -190,6 +190,17 @@ This setup makes sure:
 
 - Anyone running the notebook will get the same data splits
 
+## 🔒 Reproducibility Controls
+
+* **Fixed random seed (42)**
+
+* **Deterministic shuffle**
+
+* **Strict 50% holdout never reused**
+
+* **First 1M rows rule enforced**
+
+
 ---
 
 # 🛠️ Feature Engineering & Preprocessing
@@ -233,7 +244,8 @@ From pickup/dropoff lat/lon we generate:
 
 ## 🔢 Code: Feature Builder
 
-'def haversine_km(lat1, lon1, lat2, lon2):
+```python
+def haversine_km(lat1, lon1, lat2, lon2):
     """Vectorized Haversine distance in km."""
     R = 6371.0
     lat1 = np.radians(lat1); lon1 = np.radians(lon1)
@@ -275,32 +287,37 @@ def build_features(dfin: pd.DataFrame) -> pd.DataFrame:
     X = pd.concat([X, vendor_oh], axis=1)
 
     X = X.replace([np.inf, -np.inf], np.nan).fillna(0.0)
-    return X'
+    return X
+```
 
 ## Column Alignment (Prevents One-Hot Mismatch)
 
 Because `get_dummies()` can create different columns per split, we lock the training columns and reindex validation/holdout to match:
 
-'X_train = build_features(train_df)
+```python
+X_train = build_features(train_df)
 feature_cols = X_train.columns
 
-X_val = build_features(val_df).reindex(columns=feature_cols, fill_value=0.0)'
+X_val = build_features(val_df).reindex(columns=feature_cols, fill_value=0.0)
+```
 
 ## Standardization (Train Stats Only)
 
 We standardize using training mean/std only (prevents leakage and stabilizes optimization):
 
-'mu = X_train.mean()
+```python
+mu = X_train.mean()
 sigma = X_train.std().replace(0, 1)
-
 X_train_s = (X_train - mu) / sigma
-X_val_s   = (X_val   - mu) / sigma'
+X_val_s   = (X_val   - mu) / sigma
+```
 
 Target Transform + Safety Clipping
 
 We train in log-space (`log1p`) for stability, and we clip predictions to avoid absurd values:
 
-'CLIP_MIN = -2.0
+```python
+CLIP_MIN = -2.0
 CLIP_MAX = 13.0  # tighter cap; prevents absurd durations
 
 def safe_expm1(yhat_log, clip_min=CLIP_MIN, clip_max=CLIP_MAX):
@@ -309,7 +326,25 @@ def safe_expm1(yhat_log, clip_min=CLIP_MIN, clip_max=CLIP_MAX):
     return np.expm1(yhat_log)
 
 y_train_log = np.log1p(y_train)
-y_val_log   = np.log1p(y_val)'
+y_val_log   = np.log1p(y_val)
+```
+
+## ⚙️ Deterministic Training Setup
+
+* **Fixed torch seed**
+
+* **Standardization using train-only statistics**
+
+* **Gradient clipping**
+
+* **Controlled batch size**
+
+
+
+
+---
+
+
 
 
 
@@ -488,6 +523,120 @@ Dropout and weight decay help the model learn patterns that work well on new, un
 
 ---
 
+## 🏋️ Neural Network Training Procedure
+
+## Data Loaders (Mini-Batch Training)
+
+We wrap our standardized feature matrices into a PyTorch Dataset:
+
+```python
+class TabularDataset(Dataset):
+    def __init__(self, X, y_log):
+        self.X = torch.tensor(np.asarray(X), dtype=torch.float32)
+        self.y = torch.tensor(np.asarray(y_log), dtype=torch.float32).view(-1, 1)
+
+    def __len__(self):
+        return self.X.shape[0]
+
+    def __getitem__(self, i):
+        return self.X[i], self.y[i]
+```
+
+And we train using mini-batches:
+
+```python
+train_ds = TabularDataset(X_train_s.values, y_train_log)
+val_ds   = TabularDataset(X_val_s.values,   y_val_log)
+
+train_loader = DataLoader(train_ds, batch_size=2048, shuffle=True, num_workers=0)
+val_loader   = DataLoader(val_ds,   batch_size=4096, shuffle=False, num_workers=0)
+```
+
+## Model + Loss + Optimizer
+
+Per trial, we create a fresh model and use:
+
+- **SmoothL1Loss**(beta=0.5) (robust to outliers vs pure MSE)
+
+- **Adam optimizer**
+
+- **weight_decay for L2-style regularization**
+
+```python
+model = build_mlp(in_dim=X_train_s.shape[1], layers=cfg["layers"], dropout=cfg["dropout"])
+loss_fn = nn.SmoothL1Loss(beta=0.5)
+optimizer = torch.optim.Adam(model.parameters(), lr=cfg["lr"], weight_decay=cfg["weight_decay"])
+```
+
+## Training Loop + Gradient Clipping
+
+Inside each epoch, for each batch:
+
+* **forward pass**
+
+* **clamp predictions to safe range**
+
+* **compute loss**
+
+* **backprop**
+
+* **clip gradients**
+
+* **optimizer step**
+
+'''python
+for xb, yb in train_loader:
+    xb = xb.to(device)
+    yb = yb.to(device).view(-1)
+
+    optimizer.zero_grad()
+    pred_log = model(xb).view(-1)
+    pred_log = torch.clamp(pred_log, CLIP_MIN, CLIP_MAX)
+
+    loss = loss_fn(pred_log, yb)
+    loss.backward()
+    torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)
+    optimizer.step()
+'''
+
+## Early Stopping (Validation RMSE in Log-Space)
+
+We early stop based on validation RMSE_log, tracking the best model weights:
+
+```python
+best_state = None
+best_val_rmse_log = float("inf")
+patience = cfg["patience"]
+pat = 0
+
+val_pred_log = evaluate_nn_log(model, X_val_s.values.astype(np.float32))
+val_rmse_log = mean_squared_error(y_val_log, val_pred_log, squared=False)
+
+if val_rmse_log < best_val_rmse_log - 1e-4:
+    best_val_rmse_log = val_rmse_log
+    best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
+    pat = 0
+else:
+    pat += 1
+    if pat >= patience:
+        break
+
+if best_state is not None:
+    model.load_state_dict(best_state)
+```
+## Final Validation Metrics (Original Scale)
+
+Even though training is log-space, we still report metrics on the original target scale:
+
+```python
+val_pred_log = evaluate_nn_log(model, X_val_s.values.astype(np.float32))
+val_pred     = safe_expm1(val_pred_log)
+
+val_rmse = mean_squared_error(y_val, val_pred, squared=False)
+val_mae  = mean_absolute_error(y_val, val_pred)
+val_r2   = r2_score(y_val, val_pred)
+```
+
 # 🔍 Hyperparameter Tuning
 
 ---
@@ -588,6 +737,17 @@ If we used the holdout data during tuning:
 - The final test would no longer be truly independent
 - The results could look better than they really are
 
+## 🧪 Controlled Tuning Budget
+
+* **Explicit search space**
+
+* **Finite trial count**
+
+* **Validation-only model selection**
+
+* **Fresh model per trial**
+
+
 ---
 
 # 📈 Final Evaluation
@@ -648,6 +808,21 @@ We report these metrics:
 - R² – Shows how well the model explains the data (closer to 1 is better).
 
 This final test shows how the model would likely perform on new, unseen data.
+
+## 🖥️ NRP Execution & Environment Consistency
+
+* **All final runs executed on NRP**
+
+* **PyTorch2 environment**
+
+* **Fixed hardware configuration**
+
+* **Single holdout evaluation**
+
+* **environment_summary.md documented**
+
+
+
 
 ---
 
@@ -747,32 +922,16 @@ If not:
 
 → H1 is not supported
 
----
 
-# 🔁 Reproducibility Notes
+## 📏 Valid Comparison Criteria
 
----
+* **Same feature set for baseline + NN**
 
-## Environment Requirements
+* **Same train/val/holdout splits**
 
-All final experiments are run on:
+* **Same evaluation metrics**
 
-- NRP JupyterHub
-- The PyTorch2 environment
-- With fixed random seeds
-
-This makes sure everyone runs the project under the same conditions.
+* **No test leakage during tuning**
 
 ---
 
-## Reproducibility Measures
-
-- We use fixed random seeds so results stay consistent
-- The notebook runs from start to finish without manual steps
-- No changes are made during final runs
-- We document the environment and library versions
-- The holdout set is not used until the very end
-
-This ensures the results can be repeated and trusted.
-
----
