@@ -98,29 +98,41 @@ This prevents:
 
 ## Why Shuffle After Slicing?
 
-Ordering bias may exist (for example, time-sorted data).
+Sometimes the data is organized in a certain order (for example, by date and time).
 
-If we used the first 1M rows without shuffling:
-- Early time periods might dominate training
-- Model may not generalize well
+If we just take the first 1 million rows without mixing them:
+
+- The model might mostly learn from earlier time periods
+
+- It might not work well on new or different data later
 
 So we:
-1. Slice first 1M rows (rule requirement)
-2. Shuffle using fixed seed (bias prevention)
-3. Then split
+
+1. Take the first 1M rows (because that’s the rule)
+
+2. Shuffle them using a fixed random seed (so results are repeatable)
+
+3. Then split the data into training and testing parts
+
+Shuffling helps make the data more balanced and fair.
 
 ---
 
 ## Why 50% Holdout?
 
-We set aside 50% of the dataset as a final holdout set and never touch it during tuning.
+We save 50% of the data as a final test set and do not use it while building or tuning the model.
 
-This prevents:
-- Tuning leakage
-- Inflated performance
-- Overfitting to evaluation data
+This helps prevent:
 
-The holdout set is evaluated exactly once.
+- Accidentally learning from the test answers
+
+- Making the model look better than it really is
+
+- Overfitting (memorizing instead of truly learning)
+
+We only test on this holdout set one time at the very end.
+
+This gives us a fair and honest measure of how well the model performs on new data.
 
 ---
 
@@ -156,23 +168,27 @@ X_train, X_val, y_train, y_val = train_test_split(
 
 ### What This Does
 
-The notebook first enforces the instructor constraint by selecting only the first 1,000,000 rows of the dataset. This ensures both teams operate under identical data size limits.
+First, the notebook keeps only the first 1,000,000 rows of the dataset. This follows the instructor’s rule and makes sure both teams use the same amount of data.
 
-Next, the dataset is shuffled using random_state=42. The notebook explicitly fixes this seed to ensure reproducibility across runs and across environments. Resetting the index guarantees a clean sequential structure after shuffling.
+Next, the data is shuffled using random_state=42. This just means we mix the data in the same way every time, so anyone running the notebook will get the same results. Resetting the index simply cleans up the row numbers after shuffling.
 
-The target variable trip_duration is separated from the feature matrix before splitting. This ensures that label leakage cannot occur during preprocessing.
+Then, we separate the target value (trip_duration) from the input features. This prevents the model from accidentally seeing the answers while preparing the data.
 
-A strict 50% holdout set is then created using train_test_split. This holdout set is never accessed during model tuning or selection. The comments in the notebook explicitly emphasize this to prevent evaluation bias.
+After that, we create a strict 50% holdout set. This part of the data is saved for the very end and is never used while training or tuning the model. This keeps our final test fair.
 
-The remaining development data is split into training and validation sets in a 2/3 – 1/3 ratio. The training split is used for fitting model parameters, while the validation split is used exclusively for hyperparameter selection.
+The remaining 50% of the data is split again into:
 
-This structure guarantees:
+- Training data (used to teach the model)
 
-- No contamination between tuning and evaluation
+- Validation data (used to choose the best settings)
 
-- A single unbiased final test
+This setup makes sure:
 
-- Reproducible dataset partitions
+- The model does not accidentally learn from the test data
+
+- We only test once at the end for a fair result
+
+- Anyone running the notebook will get the same data splits
 
 ---
 
@@ -182,19 +198,29 @@ This structure guarantees:
 
 ## Why We Need a Baseline
 
-A classical regression model provides a fair reference point.
+A baseline is a simple model that we use for comparison.
+
+It gives us a starting point so we can see if our neural network is actually better.
 
 Without a baseline:
-- We cannot measure improvement
-- H1 cannot be tested meaningfully
+
+- We would not know if our model improved anything
+
+- We could not properly test Hypothesis H1
+
+The baseline helps us measure real improvement.
 
 ---
 
 ## What We Implemented
 
-- Linear Regression
-- Ridge Regression (regularized)
-- Tuned regularization using validation set
+- Linear Regression (a simple, basic prediction model)
+
+- Ridge Regression (a slightly improved version that helps prevent overfitting)
+
+- We adjusted the regularization setting using the validation data to find the best version
+
+This makes sure our baseline is fair and not weak on purpose.
 
 ---
 
@@ -227,21 +253,25 @@ baseline_model.fit(X_train, y_train)
 
 ## Why This Matters
 
-The notebook implements Ridge Regression as the classical baseline because it introduces L2 regularization, which reduces overfitting compared to standard linear regression.
+We use Ridge Regression as our baseline because it adds something called regularization. This helps prevent the model from memorizing the training data (overfitting), which can happen with basic linear regression.
 
-A small grid of alpha values is defined manually. The notebook iterates over each candidate alpha and trains a model only on the training set. Validation performance is computed using R².
+We test a few different values of a setting called alpha. For each value:
 
-The best alpha is selected strictly based on validation performance, not holdout performance. This is critical to maintain fairness.
+- We train the model on the training data
 
-After selecting the best alpha, the model is refit using the optimal regularization strength.
+- We check how well it performs on the validation data using R²
 
-This approach ensures:
+We choose the alpha that works best on the validation data — not the holdout data. This keeps the final test fair.
 
-- The baseline is properly tuned
+After picking the best alpha, we train the model again using that best setting.
 
-- The comparison against the neural network is fair
+This makes sure:
 
-- Hypothesis H1 is not artificially inflated
+- The baseline is carefully adjusted and not weak
+
+- The comparison with the neural network is fair
+
+- Hypothesis H1 is tested honestly and not made to look better than it really is
 
 ---
 
@@ -251,14 +281,19 @@ This approach ensures:
 
 ## Architecture Design
 
-We implemented a fully connected feedforward network with:
+We built a neural network where every layer is connected to the next one. This type of network is common for working with table-style data.
 
-- ReLU activations
-- Dropout
-- Weight decay
-- Early stopping
+We included:
 
-These mechanisms help reduce overfitting and improve generalization.
+- ReLU activations – These help the network learn more complex patterns.
+
+- Dropout – This randomly turns off some neurons during training so the model doesn’t rely too much on any one part.
+
+- Weight decay – This keeps the model’s numbers from getting too large, which helps prevent overfitting.
+
+- Early stopping – This stops training when the model stops improving, so it doesn’t start memorizing the data.
+
+All of these help the model learn better patterns instead of just memorizing the training data.
 
 ---
 
@@ -294,38 +329,41 @@ class TabularNN(nn.Module):
 
 ## Architecture Summary
 
-The notebook defines a fully connected multilayer perceptron (MLP) using PyTorch.
+The notebook builds a fully connected neural network (also called an MLP) using PyTorch.
 
-The architecture consists of:
+The network has:
 
-- An input layer matching the number of features
+- An input layer that matches the number of features in the data
 
-- A hidden layer with configurable width
+- A hidden layer whose size we can adjust
 
-- ReLU activation functions
+- ReLU activation functions to help the model learn complex patterns
 
-- Dropout for regularization
+- Dropout to help prevent overfitting
 
 - A second hidden layer
 
-- A single linear output node for regression
+- One final output number that predicts trip duration
 
-The use of ReLU introduces nonlinear transformations, allowing the network to capture feature interactions that linear models cannot.
+ReLU helps the network learn patterns that simple linear models cannot.
 
-Dropout is included to reduce overfitting by randomly disabling neurons during training.
+Dropout helps prevent the model from memorizing the training data by randomly turning off some neurons during training.
 
-The forward method defines the computation graph and returns a single predicted trip duration value.
+The forward method simply explains how the data moves through the network to produce a prediction.
 
 ---
 
 ## Why Regularization Matters
 
 Without regularization:
-- Neural networks can memorize training data
-- Validation performance degrades
-- H1 becomes invalid due to overfitting
 
-Dropout and weight decay improve generalization performance.
+- The neural network might memorize the training data
+
+- It may perform worse on new data
+
+- Our test of Hypothesis H1 would not be fair
+
+Dropout and weight decay help the model learn patterns that work well on new, unseen data.
 
 ---
 
@@ -335,22 +373,31 @@ Dropout and weight decay improve generalization performance.
 
 ## What Makes an NN “Properly Tuned”?
 
-A properly tuned NN includes:
+A properly tuned neural network means we carefully test different settings before choosing the best one.
 
-- A defined hyperparameter search space
-- A finite search budget
-- Selection based only on validation performance
-- A single final evaluation on holdout
+This includes:
+
+- Clearly defining which settings we will test
+
+- Limiting how many trials we run
+
+- Choosing the best model based only on validation results
+
+- Testing once at the end on the holdout set
+
+This keeps the process fair and organized.
 
 ---
 
 ## Parameters Tuned
 
-- Learning rate
-- Hidden layer size
-- Batch size
-- Dropout rate
-- Weight decay
+We tested different values for:
+
+- Learning rate (how fast the model learns)
+- Hidden layer size (how many neurons are in the hidden layer)
+- Batch size (how many samples are used before updating the model)
+- Dropout rate (how much regularization we apply)
+- Weight decay (how strongly we limit large weights)
 
 ---
 
@@ -394,31 +441,31 @@ for config in search_space:
 
 ## Why Validation Is Used for Selection
 
-The notebook defines a controlled hyperparameter search space including:
+We test different model settings, such as:
 
 - Learning rate
-
 - Hidden layer size
-
 - Dropout rate
 
-For each configuration:
+For each set of settings:
 
-- A fresh model is instantiated to prevent weight carryover.
+- We create a brand new model so it starts fresh each time.
+- We train it only on the training data.
+- We check how well it performs using the validation data.
 
-- The model is trained only on the training split.
+We choose the best settings based only on the validation results.
 
-- Validation loss is computed on the validation set.
+We do not use the holdout set during tuning. The holdout set is saved for the very end so our final test stays fair and honest.
 
-The best configuration is selected based strictly on validation performance.
+Using validation helps us:
 
-The holdout set is never accessed during tuning. This preserves an unbiased final evaluation.
+- Compare models fairly
+- Pick the best settings carefully
 
-Validation allows fair model comparison and hyperparameter optimization.
+If we used the holdout data during tuning:
 
-If holdout were used:
-- We would contaminate final evaluation
-- Reported performance would be biased
+- The final test would no longer be truly independent
+- The results could look better than they really are
 
 ---
 
@@ -457,29 +504,29 @@ r2 = r2_score(y_holdout, holdout_preds)
 
 ## Why Holdout Is Evaluated Once
 
-Because:
+We only test on the holdout set one time because:
 
-- It simulates unseen real-world data
-- Prevents metric overfitting
-- Preserves statistical integrity
+- It acts like brand-new, real-world data
+- It prevents the model from being adjusted to improve test scores
+- It keeps our results fair and honest
+
+If we tested on it multiple times, the results would not be trustworthy.
 
 ---
 
 ## Metrics Reported
 
-After selecting the best hyperparameters, the notebook retrains the neural network using the full development dataset (training + validation).
+After choosing the best model settings, we train the neural network again using all the development data (training + validation).
 
-The holdout set is then evaluated exactly once.
+Then we test it one time on the holdout set.
 
-The reported metrics include:
+We report these metrics:
 
-- RMSE (root mean squared error)
+- RMSE – Shows how far predictions are from the true values (larger errors are punished more).
+- MAE – Shows the average size of prediction errors.
+- R² – Shows how well the model explains the data (closer to 1 is better).
 
-- MAE (mean absolute error)
-
-- R² (coefficient of determination)
-
-This final evaluation simulates real-world unseen data performance.
+This final test shows how the model would likely perform on new, unseen data.
 
 ---
 
@@ -489,11 +536,14 @@ This final evaluation simulates real-world unseen data performance.
 
 ## Why Feature Importance?
 
-We analyze which input features contribute most to predictions.
+We study which input features have the biggest effect on predictions.
 
-This helps answer:
-- Which variables drive trip duration?
-- Are temporal or spatial features more influential?
+This helps us understand:
+
+- Which factors most affect trip duration
+- Whether time-related features or distance/location features matter more
+
+It helps make the model easier to understand, not just accurate.
 
 ---
 
@@ -522,15 +572,19 @@ importances = pd.Series(
 
 ## Interpretation
 
-The notebook applies permutation importance to measure feature influence.
+The notebook uses a method called permutation importance to see which features matter most.
 
-Each feature is randomly shuffled multiple times. The decrease in R² is measured relative to the original validation performance.
+For each feature:
 
-Features that cause larger drops in R² are considered more important.
+- We randomly mix up (shuffle) its values.
+- Then we check how much the model’s R² score drops.
 
-The results are aggregated into a ranked pandas Series.
+If shuffling a feature causes a big drop in R², that feature is very important.
+If the score barely changes, the feature is less important.
 
-This method is model-agnostic and provides an interpretable ranking of feature contributions.
+The features are then sorted from most important to least important.
+
+This method works with many types of models and gives us a clear ranking of which inputs matter most.
 
 ---
 
@@ -546,10 +600,12 @@ A properly tuned neural network will outperform a classical baseline model.
 
 ## What “Properly Tuned” Means
 
-- Defined tuning space
-- Fixed search budget
-- Validation-based selection
-- One-time holdout evaluation
+- We clearly decide which settings to test
+- We limit how many tests we run
+- We choose the best model using validation data only
+- We test once at the end using the holdout set
+
+This keeps everything fair.
 
 ---
 
@@ -557,18 +613,18 @@ A properly tuned neural network will outperform a classical baseline model.
 
 We compare:
 
-- Baseline R²
-- NN R²
+- The baseline model’s R²
+- The neural network’s R²
 
 If:
 
-NN R² > Baseline R² (with meaningful gap)
+The neural network’s R² is higher (by a meaningful amount)
 
-→ H1 Supported
+→ H1 is supported
 
-Otherwise:
+If not:
 
-→ H1 Not Supported
+→ H1 is not supported
 
 ---
 
@@ -578,20 +634,24 @@ Otherwise:
 
 ## Environment Requirements
 
-All final experiments are executed on:
+All final experiments are run on:
 
 - NRP JupyterHub
-- PyTorch2 environment
-- Fixed random seeds
+- The PyTorch2 environment
+- With fixed random seeds
+
+This makes sure everyone runs the project under the same conditions.
 
 ---
 
 ## Reproducibility Measures
 
-- Fixed random seeds
-- End-to-end notebook execution
-- No manual intervention
-- Documented environment summary
-- Holdout untouched until final step
+- We use fixed random seeds so results stay consistent
+- The notebook runs from start to finish without manual steps
+- No changes are made during final runs
+- We document the environment and library versions
+- The holdout set is not used until the very end
+
+This ensures the results can be repeated and trusted.
 
 ---
