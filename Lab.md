@@ -19,7 +19,7 @@
 <li>🛠️ <a href="#%EF%B8%8F-feature-engineering--preprocessing">Feature Engineering &amp; Preprocessing</a></li>
 <li>🧱 <a href="#-classical-baseline">Classical Baseline</a></li>
 <li>🧠 <a href="#-neural-network-architecture">Neural Network Architecture</a></li>
-<li>🧠 <a href="#%EF%B8%8F-neural-network-training-procedure">Neural Network Training Procedure</a></li>
+<li>🏋️ <a href="#%EF%B8%8F-neural-network-training-procedure">Neural Network Training Procedure</a></li>
 <li>🔍 <a href="#-hyperparameter-tuning">Hyperparameter Tuning</a></li>
 <li>📈 <a href="#-final-evaluation">Final Evaluation</a></li>
 <li>🧭 <a href="#-feature-importance">Feature Importance</a></li>
