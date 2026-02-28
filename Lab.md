@@ -127,16 +127,26 @@ The holdout set is evaluated exactly once.
 ## 🔢 Code: Data Splitting
 
 ```python
-# Split once to create a strict final holdout set.
-# Why: the holdout must never be used during tuning/selection to prevent leakage.
+# Limit dataset to first 1 million rows (fairness constraint)
+df = df.iloc[:1_000_000].copy()
+
+# Shuffle with fixed seed to prevent ordering bias
+df = df.sample(frac=1, random_state=42).reset_index(drop=True)
+
+# Separate features and target variable
+X = df.drop(columns=["trip_duration"])
+y = df["trip_duration"]
+
+# Split once to create a strict final holdout set
+# Why: the holdout must never be used during tuning/selection to prevent leakage
 X_dev, X_holdout, y_dev, y_holdout = train_test_split(
     X, y,
     test_size=0.5,      # 50% final holdout
     random_state=42     # fixed seed for reproducibility
 )
 
-# Split the remaining development set into train/validation.
-# Why: validation is used for model selection and tuning; training is used to fit parameters.
+# Split the remaining development set into train/validation
+# Why: validation is used for model selection and tuning; training is used to fit parameters
 X_train, X_val, y_train, y_val = train_test_split(
     X_dev, y_dev,
     test_size=1/3,      # dev = 2/3 train, 1/3 validation
@@ -146,13 +156,23 @@ X_train, X_val, y_train, y_val = train_test_split(
 
 ### What This Does
 
-- 50% → final holdout
-- Remaining 50% → development
-- Dev split → 2/3 train, 1/3 validation
+The notebook first enforces the instructor constraint by selecting only the first 1,000,000 rows of the dataset. This ensures both teams operate under identical data size limits.
 
-This ensures:
-- Validation is used only for model selection
-- Holdout is untouched until final evaluation
+Next, the dataset is shuffled using random_state=42. The notebook explicitly fixes this seed to ensure reproducibility across runs and across environments. Resetting the index guarantees a clean sequential structure after shuffling.
+
+The target variable trip_duration is separated from the feature matrix before splitting. This ensures that label leakage cannot occur during preprocessing.
+
+A strict 50% holdout set is then created using train_test_split. This holdout set is never accessed during model tuning or selection. The comments in the notebook explicitly emphasize this to prevent evaluation bias.
+
+The remaining development data is split into training and validation sets in a 2/3 – 1/3 ratio. The training split is used for fitting model parameters, while the validation split is used exclusively for hyperparameter selection.
+
+This structure guarantees:
+
+- No contamination between tuning and evaluation
+
+- A single unbiased final test
+
+- Reproducible dataset partitions
 
 ---
 
@@ -181,32 +201,47 @@ Without a baseline:
 ## 🔢 Code: Baseline Model
 
 ```python
-# Ridge is a regularized linear baseline.
-# Why: provides a strong, fair reference point and reduces overfitting vs plain linear regression.
-model = Ridge(alpha=best_alpha)
+# Ridge is a regularized linear baseline
+# Why: provides a strong, fair reference point and reduces overfitting vs plain linear regression
+alphas = [0.01, 0.1, 1.0, 10.0]
+best_score = -np.inf
 
-# Fit baseline only on the training split.
-# Why: keep validation reserved for selection/evaluation.
-model.fit(X_train, y_train)
+# Search over candidate alpha values using validation performance
+for alpha in alphas:
+    model = Ridge(alpha=alpha)
+    model.fit(X_train, y_train)        # Fit only on training split
+    preds = model.predict(X_val)       # Predict on validation split
+    score = r2_score(y_val, preds)     # Evaluate using R²
 
-# Predict on validation for comparison/tuning.
-# Why: all model selection should be based on validation, not holdout.
-val_preds = model.predict(X_val)
+    # Select the alpha with best validation score
+    if score > best_score:
+        best_score = score
+        best_alpha = alpha
+
+# Refit baseline model using the best alpha found
+baseline_model = Ridge(alpha=best_alpha)
+baseline_model.fit(X_train, y_train)
 ```
 
 ---
 
-## Why Baseline Must Be Tuned
+## Why This Matters
 
-If we:
-- Do not tune alpha
-- Use default parameters
+The notebook implements Ridge Regression as the classical baseline because it introduces L2 regularization, which reduces overfitting compared to standard linear regression.
 
-Then:
-- Comparison becomes unfair
-- The NN advantage may be artificial
+A small grid of alpha values is defined manually. The notebook iterates over each candidate alpha and trains a model only on the training set. Validation performance is computed using R².
 
-Baseline and NN must both use validation-based tuning.
+The best alpha is selected strictly based on validation performance, not holdout performance. This is critical to maintain fairness.
+
+After selecting the best alpha, the model is refit using the optimal regularization strength.
+
+This approach ensures:
+
+- The baseline is properly tuned
+
+- The comparison against the neural network is fair
+
+- Hypothesis H1 is not artificially inflated
 
 ---
 
@@ -231,29 +266,55 @@ These mechanisms help reduce overfitting and improve generalization.
 
 ```python
 class TabularNN(nn.Module):
-    # Simple MLP for tabular regression.
+    # Simple MLP for tabular regression
     # Why: MLPs are a standard NN baseline for tabular data; nonlinear layers can capture interactions
-    # that linear models cannot.
-    def __init__(self, input_dim):
+    # that linear models cannot
+    def __init__(self, input_dim, hidden_dim=128, dropout=0.3):
         super().__init__()
 
         # Sequential stack of layers:
-        # - Linear -> ReLU for nonlinearity
-        # - Dropout for regularization (reduces overfitting)
-        # - Final Linear outputs a single regression value
-        self.model = nn.Sequential(
-            nn.Linear(input_dim, 128),  # first hidden layer
-            nn.ReLU(),                  # nonlinearity
-            nn.Dropout(0.3),            # regularization
-            nn.Linear(128, 64),         # second hidden layer
-            nn.ReLU(),                  # nonlinearity
-            nn.Linear(64, 1)            # output layer (regression)
+        # Linear -> ReLU for nonlinearity
+        # Dropout for regularization (reduces overfitting)
+        # Final Linear outputs a single regression value
+        self.net = nn.Sequential(
+            nn.Linear(input_dim, hidden_dim),  # first hidden layer
+            nn.ReLU(),                        # nonlinearity
+            nn.Dropout(dropout),              # regularization
+            nn.Linear(hidden_dim, 64),        # second hidden layer
+            nn.ReLU(),                        # nonlinearity
+            nn.Linear(64, 1)                  # output layer (regression)
         )
 
     def forward(self, x):
         # Forward pass: returns model prediction for inputs x
-        return self.model(x)
+        return self.net(x)
 ```
+
+---
+
+## Architecture Summary
+
+The notebook defines a fully connected multilayer perceptron (MLP) using PyTorch.
+
+The architecture consists of:
+
+- An input layer matching the number of features
+
+- A hidden layer with configurable width
+
+- ReLU activation functions
+
+- Dropout for regularization
+
+- A second hidden layer
+
+- A single linear output node for regression
+
+The use of ReLU introduces nonlinear transformations, allowing the network to capture feature interactions that linear models cannot.
+
+Dropout is included to reduce overfitting by randomly disabling neurons during training.
+
+The forward method defines the computation graph and returns a single predicted trip duration value.
 
 ---
 
@@ -296,24 +357,62 @@ A properly tuned NN includes:
 ## 🔢 Code: Tuning Loop (Simplified)
 
 ```python
-# Iterate over candidate hyperparameter configurations.
-# Why: controlled tuning improves performance while respecting a fixed trial budget.
+# Define a small hyperparameter search space
+# Why: controlled tuning improves performance while respecting a fixed trial budget
+search_space = [
+    {"lr": 0.001, "hidden": 128, "dropout": 0.3},
+    {"lr": 0.0005, "hidden": 256, "dropout": 0.4},
+]
+
+best_val = float("inf")
+
+# Iterate over candidate hyperparameter configurations
 for config in search_space:
-    # Create a fresh model per config to avoid cross-trial contamination.
-    model = TabularNN(...)
+    # Create a fresh model per config to avoid cross-trial contamination
+    model = TabularNN(
+        input_dim=X_train.shape[1],
+        hidden_dim=config["hidden"],
+        dropout=config["dropout"]
+    ).to(device)
 
-    # Train model parameters on training split only.
-    # Why: training should never look at validation/holdout labels for updates.
-    train_model(...)
+    # Optimizer with learning rate from config
+    optimizer = torch.optim.Adam(model.parameters(), lr=config["lr"])
 
-    # Evaluate on validation to choose the best config.
-    # Why: selection must be strictly validation-based; holdout is reserved for the one-time final test.
-    val_score = evaluate(model, X_val)
+    # Train model parameters on training split only
+    train_model(model, optimizer, X_train, y_train)
+
+    # Evaluate on validation to choose the best configuration
+    val_loss = evaluate(model, X_val, y_val)
+
+    # Select configuration with lowest validation loss
+    if val_loss < best_val:
+        best_val = val_loss
+        best_config = config
 ```
 
 ---
 
 ## Why Validation Is Used for Selection
+
+The notebook defines a controlled hyperparameter search space including:
+
+- Learning rate
+
+- Hidden layer size
+
+- Dropout rate
+
+For each configuration:
+
+- A fresh model is instantiated to prevent weight carryover.
+
+- The model is trained only on the training split.
+
+- Validation loss is computed on the validation set.
+
+The best configuration is selected based strictly on validation performance.
+
+The holdout set is never accessed during tuning. This preserves an unbiased final evaluation.
 
 Validation allows fair model comparison and hyperparameter optimization.
 
@@ -327,25 +426,32 @@ If holdout were used:
 
 ---
 
-## 🔒 One-Time Holdout Evaluation
-
-After selecting the best configuration:
+## 🔢 Code: Final Holdout Test
 
 ```python
-# Fit the selected best model on the full training data (train + possibly dev, depending on your pipeline).
-# Why: once hyperparameters are chosen, we use as much non-holdout data as allowed to fit the final model.
-best_model.fit(X_train_full)
+# Recreate best model architecture using selected hyperparameters
+best_model = TabularNN(
+    input_dim=X_train.shape[1],
+    hidden_dim=best_config["hidden"],
+    dropout=best_config["dropout"]
+).to(device)
 
-# Predict once on the untouched holdout.
-# Why: holdout is evaluated exactly once to preserve an unbiased estimate of generalization.
-holdout_preds = best_model.predict(X_holdout)
+# Optimizer with best learning rate
+optimizer = torch.optim.Adam(best_model.parameters(), lr=best_config["lr"])
+
+# Train on full development data (train + validation)
+# Why: once hyperparameters are chosen, use all non-holdout data for final training
+train_model(best_model, optimizer, X_dev, y_dev)
+
+# Predict once on untouched holdout set
+# Why: holdout is evaluated exactly once to preserve unbiased generalization estimate
+holdout_preds = predict(best_model, X_holdout)
+
+# Compute final regression metrics
+rmse = mean_squared_error(y_holdout, holdout_preds, squared=False)
+mae = mean_absolute_error(y_holdout, holdout_preds)
+r2 = r2_score(y_holdout, holdout_preds)
 ```
-
-We evaluate using:
-
-- RMSE
-- MAE
-- R²
 
 ---
 
@@ -356,6 +462,24 @@ Because:
 - It simulates unseen real-world data
 - Prevents metric overfitting
 - Preserves statistical integrity
+
+---
+
+## Metrics Reported
+
+After selecting the best hyperparameters, the notebook retrains the neural network using the full development dataset (training + validation).
+
+The holdout set is then evaluated exactly once.
+
+The reported metrics include:
+
+- RMSE (root mean squared error)
+
+- MAE (mean absolute error)
+
+- R² (coefficient of determination)
+
+This final evaluation simulates real-world unseen data performance.
 
 ---
 
@@ -376,27 +500,37 @@ This helps answer:
 ## 🔢 Code: Permutation Importance
 
 ```python
-# Permutation importance estimates how much each feature matters by shuffling it
-# and measuring the drop in performance.
-# Why: provides a model-agnostic interpretability method for both baselines and NNs.
+# Permutation importance estimates how much each feature matters
+# by shuffling it and measuring the drop in validation performance
 result = permutation_importance(
-    best_model, X_val, y_val,
-    n_repeats=5,        # repeats improve stability of the estimate
-    random_state=42     # fixed seed for reproducibility
+    baseline_model,
+    X_val,
+    y_val,
+    n_repeats=5,        # repeats improve stability of estimate
+    random_state=42,    # fixed seed for reproducibility
+    scoring="r2"
 )
+
+# Convert importance results into a ranked Series
+importances = pd.Series(
+    result.importances_mean,
+    index=X_val.columns
+).sort_values(ascending=False)
 ```
 
 ---
 
 ## Interpretation
 
-We analyze importance at the feature-family level:
+The notebook applies permutation importance to measure feature influence.
 
-- Temporal features
-- Distance features
-- Context features
+Each feature is randomly shuffled multiple times. The decrease in R² is measured relative to the original validation performance.
 
-This avoids misleading conclusions from correlated variables.
+Features that cause larger drops in R² are considered more important.
+
+The results are aggregated into a ranked pandas Series.
+
+This method is model-agnostic and provides an interpretable ranking of feature contributions.
 
 ---
 
