@@ -70,6 +70,45 @@ This phase answers:
 
 The lab page is intentionally written to mirror the notebook execution order while keeping the same 10 section headers from the Table of Contents.
 
+### 🔎 Why Trip Duration Is a “Hard” Regression Target (and Why Our Design Choices Matter)
+
+NYC taxi trip duration is **not** a nice, symmetric target. In practice it is:
+
+- **Right-skewed / heavy‑tailed:** many short trips, but a non-trivial number of extremely long trips (traffic, detours, stops, incidents).
+- **Noisy:** two trips with similar pickup/dropoff coordinates can have very different durations because of congestion, lights, weather, and driver behavior.
+- **Heteroscedastic:** the error variance grows with the size of the trip (longer trips have larger absolute uncertainty).
+
+These properties influence almost every modeling choice below:
+- we emphasize **log-space learning** (`log1p`) to reduce the dominance of extreme trips,
+- we use **robust loss** (`SmoothL1Loss`) in the NN,
+- and we evaluate using both **log metrics** and **original-scale metrics** (so we can talk about “fit quality” and “real-world error size”).
+
+### 🧪 What “Leakage-Safe” Means Here
+
+Data leakage happens when information from validation/test influences training (even indirectly).
+For tabular pipelines, the most common leakage sources are:
+
+- computing normalization statistics on the full dataset (train + val + test),
+- fitting encoders (like one-hot) on the full dataset, then splitting,
+- iterating on hyperparameters while repeatedly checking the holdout performance.
+
+This lab avoids leakage by design:
+
+- **Splits happen before** any train-only statistics are computed.
+- **Train-only standardization**: `mu` and `sigma` come only from `X_train`.
+- **Validation-only selection**: all hyperparameter choices (Ridge α and NN configs) are chosen using the **validation** set only.
+- **Single holdout use**: the holdout set is only evaluated in the final section.
+
+### ♻️ What “Reproducible” Means Here
+
+When we say “reproducible,” we mean another person can rerun the notebook and get:
+
+- the **same split** (because `random_state=SEED`),
+- the **same shuffle** (because `df.sample(..., random_state=SEED)`),
+- and as much as PyTorch allows, the **same training behavior** (seeded RNGs + deterministic cuDNN settings).
+
+We also persist key artifacts (`mu`, `sigma`, `feature_cols`, tuning CSVs) so results can be audited and reused later.
+
 Notebook-aligned pipeline:
 
 1. Reproducible setup (constants + device)
@@ -174,6 +213,38 @@ The notebook uses:
 
 This keeps model selection separate from final generalization testing.
 
+### 🔢 Split Math (So the Percentages Are Exactly What We Claim)
+
+Because we split in two stages (dev vs holdout, then train vs val), it helps to show the math.
+
+With **NROWS = 1,000,000**:
+
+- Holdout/Test = 15% → **150,000 rows**
+- Development (Train+Val) = 85% → **850,000 rows**
+
+We want validation to be **15% of the full dataset**, not 15% of the dev set.
+So we set:
+
+- `val_size_within_dev = 0.15 / 0.85 ≈ 0.17647`
+
+That produces:
+- Validation ≈ 0.17647 × 850,000 ≈ **150,000 rows**
+- Train ≈ 850,000 − 150,000 ≈ **700,000 rows**
+
+This way the final split is truly **70/15/15**.
+
+### 🧠 Why We Shuffle *and* Use `random_state`
+
+You’ll notice we do *both*:
+
+1. `df.sample(frac=1.0, random_state=SEED)` — a deterministic shuffle of row order  
+2. `train_test_split(..., random_state=SEED)` — a deterministic split into sets
+
+Either approach alone would typically be fine, but doing both is harmless and clarifies intent:
+
+- the shuffle makes it obvious we are not depending on any original file ordering,
+- the split ensures we can reproduce the exact train/val/test partitions.
+
 ---
 
 ## 🔢 Code: Load, Shuffle, and Slice (Notebook Cell 3)
@@ -252,6 +323,35 @@ From pickup/dropoff lat/lon:
 - `store_and_fwd_Y`
 - one-hot encoding for `vendor_id`
 
+### 🧠 Why These Features Make Sense for Taxi Duration
+
+This feature set is intentionally simple, but each component targets a real source of duration variance:
+
+- **Temporal signals:** traffic has strong daily/weekly cycles (rush hour, weekends).  
+  Raw “hour” is discontinuous (23 → 0), so we add **sin/cos encodings** so the model can learn “nearby” hours as nearby points on a circle.
+
+
+  We use:
+  - `hour_sin = sin(2π·hour/24)`, `hour_cos = cos(2π·hour/24)`
+  - `dow_sin  = sin(2π·dow/7)`,  `dow_cos  = cos(2π·dow/7)`
+
+- **Spatial signals:** duration is highly correlated with how far you travel.  
+  `haversine_km` approximates straight-line distance (“as the crow flies”). It does *not* capture road topology, but it is a strong, low-cost proxy.
+  `delta_lat`/`delta_lon` provide directionality (e.g., east-west vs north-south travel may experience different congestion patterns).
+
+- **Context / categorical proxies:** different vendors/drivers and store-and-forward behavior can correlate with routing, reporting latency, or dispatch differences.
+  One-hot encoding lets linear models and MLPs treat each vendor as a distinct offset/interaction factor.
+
+### ⚠️ Practical Data Issues We Guard Against
+
+Real CSV data often includes:
+- invalid timestamps,
+- non-numeric strings in numeric columns,
+- infinite values from division-like operations (not present here, but common in general),
+- missing values.
+
+So `build_features()` coerces types, replaces infinities, and fills NaNs with 0.0 to keep both Ridge and PyTorch training stable.
+
 ---
 
 ## 🔢 Code: Feature Builder (Notebook Cell 5)
@@ -309,6 +409,27 @@ def build_features(dfin: pd.DataFrame) -> pd.DataFrame:
 ## 🧩 Column Alignment + Target Extraction (Notebook Cell 6)
 
 The notebook locks the **training** feature columns, then reindexes validation/test to match.
+
+### ✅ Why Column Alignment Matters (One-Hot “Shape Drift”)
+
+`pd.get_dummies()` creates columns based on categories *present in the input frame*.
+That means different splits can accidentally produce different feature sets.
+
+Example:
+- Training split contains vendors `{1, 2}`
+- Validation split contains only vendor `{2}`
+
+Then:
+- train has columns `vendor_1`, `vendor_2`
+- val has column `vendor_2` only
+
+If we fed these directly into a model, we would either:
+- crash due to mismatched shapes, or
+- silently misalign features (worst case).
+
+The fix is what the notebook does:
+- take **training columns as the canonical schema**
+- `reindex(..., fill_value=0.0)` on val/test so missing categories become all-zeros (meaning “not present”).
 This prevents one-hot mismatch when a category appears in one split but not another.
 
 ```python
@@ -332,6 +453,33 @@ print("y_train:", y_train.shape, "y_val:", y_val.shape)
 
 We standardize with **train-only** mean/std and persist artifacts for reproducibility.
 
+### 📏 Why Standardization Helps Both Ridge *and* Neural Nets
+
+Standardization converts each feature column to roughly:
+
+a z-score: `z = (x − μ_train) / σ_train`
+
+This matters because:
+
+- **Ridge regression’s penalty is scale-sensitive.**  
+  If one feature has a much larger numeric scale than another, the L2 penalty shrinks weights unevenly.
+  Standardization makes α (“how strong regularization is”) comparable across features.
+
+- **Neural nets optimize faster and more stably** when inputs are roughly centered and similarly scaled.
+  Otherwise, gradients can be poorly conditioned and learning rate choices become more fragile.
+
+### 🔒 Why `μ` and `σ` Must Come From Training Only
+
+If we used validation/test data when computing `μ` and `σ`, we would leak distribution information from those sets into training.
+Even though it sounds “minor,” it can measurably inflate performance estimates.
+
+So we compute:
+- `mu = X_train.mean()`
+- `sigma = X_train.std()`
+
+…and then apply that same transform to val/test.
+Saving these artifacts also lets us reproduce predictions later without recomputing anything.
+
 ```python
 # Scale using TRAIN stats only
 mu = X_train.mean()
@@ -353,6 +501,30 @@ print("Saved artifacts to:", ARTIFACTS_DIR.resolve())
 ## 🧾 Target Transform + Shared Metrics Utilities (Notebook Cell 8)
 
 We train and evaluate primarily in **log-space** (`log1p`) to stabilize heavy-tailed durations, and use:
+
+### 🌲 Why `log1p` Is a Big Deal for Trip Duration
+
+Using `y_log = log1p(y)` changes the learning problem in a useful way:
+
+- It **compresses the long tail**: extremely long trips still matter, but they do not dominate the loss as aggressively.
+- It turns many multiplicative effects into additive ones.  
+  For example, “traffic doubled the time” becomes roughly “+ constant in log space.”
+- It improves numerical stability and makes the regression target closer to “bell-shaped,” which many models handle better.
+
+We use `log1p` instead of `log` so:
+- `y = 0` is valid (since `log1p(0) = 0`).
+
+### 🧯 Why We Clip Log-Predictions
+
+Both Ridge and the NN can occasionally produce extreme predictions.
+Because we later apply `expm1`, a large positive log value can explode into an absurd number of seconds.
+
+Clipping log predictions:
+- prevents **numerical overflow** and extreme outliers in evaluation,
+- makes training more stable when a batch contains a rare abnormal sample,
+- and acts as a simple “safety rail.”
+
+(Clipping is not a substitute for good modeling—it is just a pragmatic guardrail.)
 
 - `safe_expm1` for a numerically safe inverse transform (with clipping)
 - `mape` for relative error
@@ -405,6 +577,35 @@ def eval_regression(y_true_log, y_pred_log, y_true_orig=None, label=""):
 ## Baseline Definition (Notebook-Aligned)
 
 The baseline is **Ridge Regression** trained to predict **log1p(trip_duration)** using standardized features.
+
+### 🧱 What Ridge Regression Is Doing (Conceptually)
+
+Ridge regression is linear regression with an L2 penalty:
+
+
+aObjective:  
+`min_w  ||y − Xw||²  +  α ||w||²`
+
+Intuition:
+- the first term tries to fit the data,
+- the second term discourages large weights (which often correspond to overfitting/noise chasing).
+
+In our case:
+- `X` is standardized engineered features,
+- `y` is `log1p(trip_duration)`.
+
+This is a strong baseline because it is:
+- fast,
+- hard to overfit (when α > 0),
+- and a fair reference for H1 because it already includes tuning.
+
+### 🎛️ Why Tune α on the Validation Set
+
+α controls bias vs variance:
+- small α → model behaves like plain linear regression (more flexible, more variance)
+- large α → weights shrink toward 0 (more bias, less variance)
+
+We select α by **validation performance**, not test performance, to keep the holdout set unbiased.
 
 We tune `alpha` via a small validation grid search, then keep the best α (chosen by validation R² on original scale).
 
@@ -461,6 +662,24 @@ baseline_val_metrics = eval_regression(y_val_log, val_pred_log_ridge, y_true_ori
 
 The notebook uses a **fully-connected MLP** (ReLU + Dropout) for tabular regression, created by a helper function that accepts:
 
+### 🧠 How to Read This MLP Builder
+
+`build_mlp()` constructs a stack like:
+
+`[Linear → ReLU → Dropout] × (#hidden layers) → Linear(output)`
+
+Key details:
+
+- **ReLU** introduces nonlinearity, allowing the model to learn interactions such as  
+  “distance matters more during rush hour” (distance × hour effects).
+- **Dropout** randomly zeroes activations during training, which:
+  - reduces co-adaptation of hidden units,
+  - behaves like a lightweight ensemble,
+  - and improves generalization for moderately-sized feature sets.
+- The final layer outputs **one scalar** because this is single-target regression.
+
+Because the model predicts **log-duration**, we can clamp outputs in a safe range without distorting relative errors too harshly.
+
 - `layers`: tuple of hidden widths (e.g., `(256, 128)`)
 - `dropout`: dropout probability
 - input dimension determined by engineered feature count
@@ -494,11 +713,40 @@ MLPs are a standard first-choice neural baseline for tabular regression because 
 
 ---
 
-# 🏋️ Neural Network Training Procedure
+## 🏋️ Neural Network Training Procedure
 
 ## Data Interface (Mini-batches)
 
 The notebook wraps arrays into a `Dataset` and uses `DataLoader` for mini-batch SGD-style training.
+
+### 🧺 Why Mini-Batches (Instead of Full-Batch Training)
+
+With ~700k training examples, full-batch gradient descent would be slow and memory-heavy.
+Mini-batches provide:
+
+- faster iterations (compute on a subset),
+- implicit regularization (stochastic gradients add a bit of noise),
+- the ability to scale to GPU/accelerators efficiently.
+
+Batch size is itself a tuning knob because it affects:
+- gradient noise,
+- effective learning rate,
+- and throughput.
+
+### 🧷 Why `SmoothL1Loss` (Huber-Style) Helps Here
+
+`SmoothL1Loss` behaves like:
+- MSE for small errors (encourages precision),
+- MAE for large errors (reduces sensitivity to outliers).
+
+That is a good match for heavy-tailed trip duration, where occasional extreme durations can otherwise dominate the gradient signal.
+
+### 🧯 Why Gradient Clipping + Early Stopping
+
+- **Gradient clipping** prevents a single bad batch from producing a huge parameter update that destabilizes training.
+- **Early stopping** is a validation-based regularizer: once validation error stops improving, continuing to train usually starts fitting noise.
+
+Together, they make training more stable and reduce overfitting without needing a huge tuning budget.
 
 ### 🔢 Code: Dataset + Loaders (Notebook Cell 10)
 
@@ -548,6 +796,25 @@ Inside each hyperparameter trial, training uses:
 - Discrete search space of safe configs
 - Each trial trains a **fresh** model (no cross-trial contamination)
 - Selection criterion: **highest validation R²** on original target scale
+
+### 🎯 Why We Select by Validation R² on the Original Scale
+
+Even though training is done in log-space, the project goal is still “predict trip duration.”
+Original-scale R² answers: *how much variance in seconds does the model explain?*
+
+We still report log-space metrics because they are often more informative for heavy-tailed targets,
+but selecting by original-scale validation R² matches the notebook’s decision rule and keeps baseline vs NN comparable.
+
+### 🧩 How Each Tuned Hyperparameter Affects Behavior
+
+- **layers**: capacity (wider/deeper networks can model more complex interactions but may overfit)
+- **dropout**: regularization strength (higher dropout → more noise/robustness, but potentially underfitting)
+- **lr (learning rate)**: optimization speed/stability (too high diverges; too low learns too slowly)
+- **weight_decay**: L2 regularization on weights (discourages overly large weights)
+- **batch_size**: gradient noise + throughput (small batches → noisier but sometimes generalize better)
+- **epochs_cap / patience**: training time budget and early stopping aggressiveness
+
+The search space is intentionally “safe” (reasonable defaults) so that with ~20 trials we can still find a solid configuration without extreme compute.
 - Best model retained as `best_model`
 - Results persisted to `phase2_validation_results.csv` (artifact name retained to match notebook)
 
@@ -878,6 +1145,24 @@ nn_val_metrics = eval_regression(y_val_log, val_pred_log_nn, y_true_orig=y_val, 
 
 The **test/holdout set (15%)** is only used at the end to compare:
 
+### 🧾 Why a “One-Time” Holdout Is Important
+
+If we repeatedly evaluate on the holdout while iterating (even mentally), we effectively tune on it.
+That makes the holdout estimate optimistic—similar to peeking at test answers.
+
+So our rule is:
+- **all decisions** (features, α, NN hyperparameters) happen using train+val,
+- **one final evaluation** happens on holdout, producing the performance we report.
+
+### 📌 Interpreting the Metrics You’ll See
+
+- **R²_log / RMSE_log:** evaluates how well we fit `log1p(duration)` (often more stable for heavy tails).
+- **R² / RMSE / MAE:** evaluates in seconds (original units).
+- **MAPE(%):** relative error; easier to interpret (“average percent error”), but sensitive to very small true durations, so we use an `eps` floor.
+
+It is common for original-scale R² to be low (or even negative) with heavy-tailed trip duration, even when the model is meaningfully useful.
+That’s why we look at multiple metrics rather than relying on one number.
+
 - tuned Ridge baseline
 - best NN (selected via validation-only tuning)
 
@@ -924,6 +1209,28 @@ Trip duration is heavy-tailed. The notebook measures feature importance in **log
 - best NN (log prediction function)
 
 Importance is the mean drop in **R²_log** when a feature column is permuted.
+
+### 🧭 How to Interpret Permutation Importance (and Its Caveats)
+
+Permutation importance answers:  
+> “If I destroy the information in this feature, how much worse does the model get?”
+
+So a bigger **mean R²_log drop** means the feature is more important.
+
+However, there are important caveats:
+
+- **Correlated features share credit.**  
+  If two columns contain overlapping information (e.g., `haversine_km` and `delta_lat/delta_lon`),
+  permuting one may not hurt much because the other still carries similar signal.
+
+- **One-hot features are split across columns.**  
+  A vendor category can appear as multiple columns (`vendor_1`, `vendor_2`, ...).  
+  Looking at them individually may understate the “vendor effect” as a whole.
+
+- **Permutation importance is model- and dataset-dependent.**  
+  We compute it on the validation set to reflect the model selection regime, not the test set.
+
+That said, it’s a strong, easy-to-explain method for RQ2 in a tabular setting.
 
 ### 🔢 Code: Permutation Importance (Notebook Cell 16)
 
@@ -995,6 +1302,23 @@ display(imp_nn.head(15))
 
 Beyond a single-point metric comparison, the notebook uses bootstrap resampling (1,000 resamples) on the test set to estimate confidence intervals for:
 
+### 📦 Why Bootstrap Confidence Intervals Are Useful Here
+
+A single test-set score is a **point estimate**. It does not tell us how stable the improvement is.
+Bootstrap helps by simulating “what if we drew a slightly different test set from the same population?”
+
+Procedure summary:
+1. Sample test rows **with replacement** to make a bootstrap dataset of the same size.
+2. Recompute the metric for Ridge and NN on that resample.
+3. Record the difference (Δ) between models.
+4. Repeat 1,000 times to get a distribution of Δ.
+
+Interpretation:
+- If the **95% CI for ΔR²_log** is entirely above 0 → NN is reliably better in log-fit.
+- If the **95% CI for ΔMAPE** is entirely below 0 → NN has reliably lower percent error.
+
+This doesn’t “prove” causality, but it provides a clear statistical stability check supporting (or not supporting) H1.
+
 - ΔR²_log (NN − Ridge)
 - ΔMAPE (NN − Ridge)
 
@@ -1063,4 +1387,34 @@ else:
 print("=" * 60)
 ```
 
+## Notebook Conclusion Cell (Notebook Cell 19)
 
+The notebook ends with an auto-formatted conclusion block:
+
+```python
+from IPython.display import display, Markdown
+
+display(Markdown(f"""
+---
+# Conclusion
+
+**H1 — Does the NN outperform the tuned Ridge baseline?** Yes. On 
+the **15% test set** the neural network achieves a substantially higher
+R2_log (**{hold_nn_metrics['R2_log']:.4f}** vs **{hold_ridge_metrics['R2_log']:.4f}**) and roughly halves MAPE (**{hold_nn_metrics["MAPE(%)"]:.4f}%** vs **{hold_ridge_metrics["MAPE(%)"]:.4f}%**), 
+confirming that a properly tuned NN captures non-linear patterns in trip duration 
+that a linear model cannot.
+
+**RQ1 — How well can a neural network predict trip duration from tabular features?** 
+The best NN (selected via 20 validation-only trials with early stopping) 
+reaches an R2_log of **{hold_nn_metrics['R2_log']:.4f}** and MAPE **{hold_nn_metrics["MAPE(%)"]:.4f}%** on the test set. 
+While original-scale R2 is negative for both models (due to the heavy-tailed 
+distribution of trip duration), the log-space metrics and MAPE demonstrate meaningful
+predictive power.
+
+**RQ2 — Which features contribute most?**
+Permutation importance (5 repeats, validation set) identifies `haversine_km` as the 
+single most important predictor for both models. The NN additionally extracts signal
+from `delta_lat`, `delta_lon`, `vendor_id`, and cyclical hour encodings, while 
+`store_and_fwd_flag` and `passenger_count` contribute negligibly.
+"""))
+```
