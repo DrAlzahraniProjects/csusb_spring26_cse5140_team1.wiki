@@ -1387,15 +1387,7 @@ else:
 print("=" * 60)
 ```
 
-## Notebook Conclusion Cell (Notebook Cell 19)
 
-The notebook ends with an auto-formatted conclusion block:
-
-```python
-from IPython.display import display, Markdown
-
-display(Markdown(f"""
----
 # Conclusion
 
 **H1 — Does the NN outperform the tuned Ridge baseline?** Yes. On 
