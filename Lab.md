@@ -1387,7 +1387,15 @@ else:
 print("=" * 60)
 ```
 
+## Notebook Conclusion Cell (Notebook Cell 19)
 
+The notebook ends with an auto-formatted conclusion block:
+
+```python
+from IPython.display import display, Markdown
+
+display(Markdown(f"""
+---
 # Conclusion
 
 **H1 — Does the NN outperform the tuned Ridge baseline?** Yes. On 
@@ -1409,4 +1417,4 @@ single most important predictor for both models. The NN additionally extracts si
 from `delta_lat`, `delta_lon`, `vendor_id`, and cyclical hour encodings, while 
 `store_and_fwd_flag` and `passenger_count` contribute negligibly.
 """))
-
+```
