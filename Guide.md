@@ -96,7 +96,7 @@ Load the dataset using a consistent method, apply reproducible preprocessing, an
 - Use a fixed seed  
 - Document the seed  
 
-### 🧪 50% Holdout Rule
+### 🧪 Train / Validation / Test Split Rule
 - 70% Training  
 - 15% Validation  
 - 15% Testing  
