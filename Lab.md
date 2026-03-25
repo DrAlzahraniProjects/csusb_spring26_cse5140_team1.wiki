@@ -2068,13 +2068,487 @@ Phase 2 is successful if:
 
 # 📊 Dataset & Reproducibility Protocol
 
+### 🎯 Why This Section Matters
+
+This section ensures that our Evolutionary Algorithm (EA) experiments are:
+
+- **Fair** (no cheating or hidden advantages)  
+- **Consistent** (same setup every time)  
+- **Reproducible** (anyone can rerun and get the same results)  
+
+If these rules are not followed, the results are **not valid for grading or comparison**.
+
+---
+
+## 📦 Dataset Rule (Same as Phase 1)
+
+We use the **exact same dataset setup from Phase 1**.
+
+- Only the first **1,000,000 rows** are used  
+- The dataset is **shuffled using a fixed random seed**  
+- No additional data is added  
+
+⚠️ This is required for fairness across both teams and all phases.
+
+---
+
+## 🔀 Data Splitting Rule (Critical)
+
+We reuse the **exact same split from Phase 1**:
+
+- **70% Training** → used to train models  
+- **15% Validation** → used for EA fitness (very important)  
+- **15% Test (Holdout)** → used once at the very end  
+
+### ❗ Important Rule
+
+- The **test set is NEVER used during EA optimization**  
+- It is only used once for final evaluation  
+
+If the test set is used early → **this is data leakage and invalidates results**
+
+---
+
+## 🧪 How Data Is Used in Phase 2
+
+Each part of the data has a specific job:
+
+### 🟦 Training Set
+- Used to train each neural network  
+- The EA does NOT evaluate fitness here  
+
+### 🟨 Validation Set
+- Used to measure **fitness (R²)**  
+- The EA uses this to decide which models are better  
+
+### 🟥 Test Set (Holdout)
+- Used **only once after EA finishes**  
+- Used to compare:
+  - Phase 1 Neural Network  
+  - EA-Optimized Neural Network  
+
+---
+
+## 🔒 No Data Leakage (Strict Enforcement)
+
+To keep results honest:
+
+- No test data is used during:
+  - Training  
+  - EA fitness evaluation  
+  - Hyperparameter selection  
+
+- All decisions are based ONLY on:
+  - Training + Validation  
+
+This follows the project rules and ensures fair comparison.
+
+---
+
+## ♻️ Reproducibility Rules
+
+To make sure results can be repeated exactly:
+
+### 🔢 Fixed Random Seeds
+- Same seed is used for:
+  - Data shuffling  
+  - EA population initialization  
+  - Mutation randomness  
+
+This ensures the **same results every time**.
+
+---
+
+### ⚙️ Fixed EA Settings (Compute Budget)
+
+The EA must use:
+
+- Fixed **population size**  
+- Fixed **number of generations**  
+- Fixed **mutation and crossover rules**  
+
+⚠️ No changing settings mid-run  
+⚠️ No unlimited searching  
+
+This keeps experiments fair and controlled.
+
+---
+
+### 💻 Required Execution Environment
+
+All final results must be run on:
+
+- **NRP JupyterHub**
+- **PyTorch2 stack**
+
+This ensures:
+
+- Same hardware  
+- Same software  
+- Fair comparison across teams  
+
+---
+
+## 🔁 End-to-End Reproducibility
+
+The notebook must:
+
+- Run from top to bottom with **no manual edits**
+- Use fixed seeds
+- Produce the **same outputs every time**
+
+Anyone (including the instructor) should be able to:
+
+1. Click **Run All**
+2. Get the same results
+
+---
+
+## 📌 Key Takeaway
+
+This protocol ensures:
+
+- No unfair advantage  
+- No hidden mistakes  
+- No accidental data leakage  
+
+So when we say the EA improved the model, we know:
+
+> The improvement is real, fair, and reproducible.
+
 ---
 
 # 🎯 Optimization Objective & Fitness Function
 
+### 🎯 What This Section Does
+
+In Phase 2, the Evolutionary Algorithm (EA) needs a clear goal.
+
+This section defines:
+
+- **What we are trying to improve (objective)**
+- **How we measure success (fitness function)**
+
+Without this, the EA would not know what “better” means.
+
+---
+
+## 🧠 Optimization Objective (Simple Explanation)
+
+The goal of the EA is:
+
+> **Find the best neural network settings that improve prediction performance**
+
+Instead of manually tuning the model, the EA automatically searches for:
+
+- Better hyperparameters  
+- Better model configurations  
+
+---
+
+## ⚙️ What the EA Is Optimizing
+
+Each EA “individual” represents a **complete neural network setup**, including:
+
+- Learning rate  
+- Dropout  
+- Layer sizes  
+- Weight decay  
+- (Optional) feature subset  
+
+The EA tests many of these combinations and keeps improving them over time.
+
+---
+
+## 🧪 What Is the Fitness Function?
+
+The **fitness function** tells the EA how good each model is.
+
+In this project:
+
+> **Fitness = Validation R² (primary metric)**
+
+This means:
+
+- Higher R² → better model  
+- Lower R² → worse model  
+
+---
+
+## 📊 Why We Use R² for Fitness
+
+R² measures how well the model explains the data.
+
+- R² = 1 → perfect predictions  
+- R² = 0 → no better than guessing  
+- R² < 0 → worse than guessing  
+
+We use R² because:
+
+- It is **unitless (fair across datasets)**  
+- It matches project evaluation rules  
+- It clearly shows improvement  
+
+---
+
+## 📉 Secondary Metric: MAPE
+
+We also track:
+
+- **MAPE (Mean Absolute Percentage Error)**  
+
+MAPE helps us understand:
+
+- How far predictions are from true values (in %)
+
+⚠️ Important:
+- MAPE is **NOT used for fitness selection**
+- It is used only for **analysis and final comparison**
+
+---
+
+## 🔒 Critical Rule: Validation-Only Fitness
+
+The fitness function must follow this rule:
+
+- Train model → **training set only**  
+- Evaluate fitness → **validation set only**  
+
+❗ The test set is NEVER used here
+
+This prevents data leakage and keeps results fair.
+
+---
+
+## 🚫 What Happens If We Break This Rule?
+
+If the EA uses the test set during optimization:
+
+- The model “learns” the test answers  
+- Final results become artificially high  
+- The experiment becomes **invalid**
+
+---
+
+## 🔁 How Fitness Is Used in the EA
+
+For each generation:
+
+1. Create a population of models  
+2. Train each model on training data  
+3. Compute **fitness (validation R²)**  
+4. Select the best models  
+5. Generate new models using:
+   - Crossover  
+   - Mutation  
+
+This process repeats and improves performance over time.
+
+---
+
+## 📈 What We Track During Optimization
+
+To understand how well the EA is working, we log:
+
+- Best validation R² per generation  
+- Average validation R² per generation  
+
+This helps us see:
+
+- If the EA is improving  
+- If it has stopped improving (converged)
+
+---
+
+## ⚖️ Fair Comparison Requirement
+
+The EA must be compared fairly to Phase 1:
+
+- Same dataset  
+- Same feature set  
+- Same data splits  
+- Same evaluation metrics  
+
+The only difference is:
+
+> **EA automatically finds better model settings**
+
+---
+
+## 📌 Key Takeaway
+
+The fitness function is the **core of the EA**.
+
+It ensures:
+
+- The algorithm improves the right thing  
+- Results are fair and comparable  
+- No data leakage occurs  
+
+> If the fitness function is wrong, the entire EA optimization becomes meaningless.
+
 ---
 
 # 🧬 Search Space & Individual Encoding
+
+### 🎯 What This Section Does
+
+In Phase 2, the Evolutionary Algorithm (EA) needs to know:
+
+- **What options it is allowed to try (search space)**
+- **How each solution is represented (individual encoding)**
+
+This defines **what the EA can explore** and **how it builds new models**.
+
+---
+
+## 🧠 What Is a Search Space? (Simple Explanation)
+
+The **search space** is the list of all possible model settings the EA can try.
+
+Think of it like:
+
+> “All the possible combinations of settings the EA is allowed to explore”
+
+If the search space is too small → the EA can’t improve much  
+If it’s too large → the EA becomes slow and inefficient  
+
+---
+
+## ⚙️ Our Defined Search Space
+
+Each individual (solution) includes:
+
+- **Learning rate** → how fast the model learns  
+- **Dropout** → helps prevent overfitting  
+- **Layer sizes** → controls model complexity  
+- **Weight decay** → regularization strength  
+
+Example structure:
+
+```python
+SEARCH_SPACE = {
+   "learning_rate": (1e-4, 1e-2),
+   "dropout": (0.05, 0.30),
+   "layers": [(128,64), (256,128), (512,256)],
+   "weight_decay": (1e-6, 1e-3),
+}
+```
+
+## 📊 Types of Search Variables
+
+We use two types of variables:
+
+### 🔢 Continuous Variables
+- Learning rate  
+- Dropout  
+- Weight decay  
+
+These can take **any value within a range**.
+
+---
+
+### 🔘 Discrete Variables
+- Layer sizes  
+
+These must be chosen from a **fixed list of options**.
+
+---
+
+## 🧬 What Is an “Individual”?
+
+An **individual** is one complete set of model settings.
+
+Example:
+
+```python
+individual = {
+   "learning_rate": 0.001,
+   "dropout": 0.10,
+   "layers": (256,128),
+   "weight_decay": 1e-5
+}
+```
+
+This represents one neural network configuration.
+
+---
+
+## 🧩 How Individuals Are Used
+
+Each individual is:
+
+- Converted into a neural network  
+- Trained on the training data  
+- Evaluated using validation R² (fitness)  
+
+The EA compares individuals and keeps the best ones.
+
+---
+
+## 🔁 How New Individuals Are Created
+
+The EA generates new individuals using:
+
+### 🧬 Crossover
+- Combines parts of two parent individuals  
+- Example: take learning rate from one, layers from another  
+
+### 🎲 Mutation
+- Randomly changes part of an individual  
+- Example: slightly increase dropout  
+
+---
+
+## ⚠️ Important Constraints
+
+To keep the EA valid and stable:
+
+- All values must stay within defined ranges  
+- Mutations must not break the model structure  
+- Layer choices must remain valid configurations  
+
+---
+
+## ⚖️ Fairness Requirement
+
+The search space must be:
+
+- Clearly defined and documented  
+- Same across all EA runs  
+- Not changed during optimization  
+
+This ensures:
+
+- Fair comparison  
+- Reproducibility  
+- Controlled experiments  
+
+---
+
+## 🧠 Why Search Space Design Matters
+
+A good search space:
+
+- Allows meaningful improvements  
+- Avoids unrealistic model settings  
+- Keeps compute cost reasonable  
+
+A bad search space can:
+
+- Waste time  
+- Produce unstable models  
+- Lead to misleading results  
+
+---
+
+## 📌 Key Takeaway
+
+The search space defines what the EA is allowed to learn.
+
+The individual encoding defines how each solution is built and tested.
+
+> If these are poorly designed, the EA cannot find good solutions—even if the algorithm itself is correct.
 
 ---
 
