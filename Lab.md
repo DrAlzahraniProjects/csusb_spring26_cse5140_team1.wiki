@@ -1820,3 +1820,43 @@ Permutation importance on the **validation set** shows that spatial geometry dom
 A carefully tuned MLP on engineered tabular features produces a **measurable and (via bootstrap) test-validated** improvement over a tuned linear baseline, while log-space evaluation provides a fair and stable view of performance under heavy-tailed trip durations. Phase 2 will expand the comparison by adding **EA optimization cost** and a more **interpretable fuzzy-system alternative**, enabling a principled trade-off analysis across accuracy, compute, and interpretability.
 """))
 ```
+---
+# 🧠 Phase 2 — Evolutionary Algorithms Implementation
+
+---
+
+<table>
+<tr>
+<td width="35%" valign="top">
+<p></p><br />
+<p></p><br />
+<p></p><br />
+<p></p><br />
+<p></p><br />
+<p></p><br />
+<p></p><br />
+<h3>Table of Contents</h3>
+<ol>
+<li>🧠 <a href="#-phase-2-overview">Phase 2 Overview</a></li>
+<li>📊 <a href="#-dataset--reproducibility-protocol">Dataset &amp; Reproducibility Protocol</a></li>
+<li>🎯 <a href="#-optimization-objective--fitness-function">Optimization Objective &amp; Fitness Function</a></li>
+<li>🧬 <a href="#-search-space--individual-encoding">Search Space &amp; Individual Encoding</a></li>
+<li>⚙️ <a href="#-evolutionary-algorithm-design">Evolutionary Algorithm Design</a></li>
+<li>🔁 <a href="#-evolutionary-optimization-loop">Evolutionary Optimization Loop</a></li>
+<li>📈 <a href="#-convergence-tracking--compute-budget">Convergence Tracking &amp; Compute Budget</a></li>
+<li>📊 <a href="#-evaluation">Evaluation</a></li>
+<li>🧭 <a href="#-importance">Importance</a></li>
+<li>🧪 <a href="#-hypothesis-h2-test--conclusion">Hypothesis H2 Test &amp; Conclusion</a></li>
+</ol>
+</td>
+<td width="65%" valign="top" align="center">
+
+<h3>Phase 2 Flowchart</h3>
+
+<img alt="Solution diagram" src="https://github.com/user-attachments/assets/e2c7ed29-608e-4b6e-8739-6efd754eddd4" style="width:100%; max-width:450px; height:auto; display:block; margin:0 auto;"/>
+
+</td>
+</tr>
+</table>
+
+---
