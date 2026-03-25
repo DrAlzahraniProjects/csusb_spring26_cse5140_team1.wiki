@@ -1860,3 +1860,59 @@ A carefully tuned MLP on engineered tabular features produces a **measurable and
 </table>
 
 ---
+
+## 🗺️ How This Flowchart Maps to Our Implementation
+
+| Flowchart Block | Lab Section |
+|----------------|-------------|
+| Place Holder | Place Holder |
+| Place Holder | Place Holder |
+| Place Holder | Place Holder |
+| Place Holder | Place Holder |
+| Place Holder | Place Holder |
+| Place Holder | Place Holder |
+
+The flowchart visually represents the controlled workflow required for Phase 2.  
+Each block corresponds exactly to one section below, ensuring our implementation follows a clean, reproducible, and logically ordered pipeline.
+
+---
+
+## 🧠 Phase 2 Overview
+
+### 🎯 Objective
+
+---
+
+# 📊 Dataset & Reproducibility Protocol
+
+---
+
+# 🎯 Optimization Objective & Fitness Function
+
+---
+
+# 🧬 Search Space & Individual Encoding
+
+---
+
+# ⚙️ Evolutionary Algorithm Design
+
+---
+
+# 🔁 Evolutionary Optimization Loop
+
+---
+
+# 📈 Convergence Tracking & Compute Budget
+
+---
+
+# 📊 Evaluation
+
+---
+
+# 🧭 Importance
+
+---
+
+# 🧪 Hypothesis H2 Test & Conclusion
