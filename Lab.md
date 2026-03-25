@@ -1881,6 +1881,189 @@ Each block corresponds exactly to one section below, ensuring our implementation
 
 ### 🎯 Objective
 
+In Phase 2, we use an **Evolutionary Algorithm (EA)** to improve the neural network from Phase 1.
+
+Instead of manually choosing settings (like learning rate or layers), the EA **automatically searches for better combinations** by mimicking natural selection.
+
+This phase answers:
+
+- **RQ3:** Can an evolutionary algorithm improve neural network performance?
+- **H2:** An EA-optimized neural network will perform better than the Phase 1 neural network.
+
+---
+
+### 🧩 What This Lab Implements (Notebook-Aligned)
+
+This lab follows the same structure as Phase 1 but adds an **optimization layer on top of the neural network**.
+
+Instead of training one model, we now:
+
+- Create many different model configurations (called *individuals*)
+- Evaluate how good each one is
+- Keep the best ones
+- Combine and modify them to create new candidates
+- Repeat this process over multiple generations
+
+This creates a **search process that gradually improves performance over time**.
+
+---
+
+### 🧠 What Is an Evolutionary Algorithm (Simple Explanation)
+
+An Evolutionary Algorithm works like natural evolution:
+
+1. Start with a **population** of random solutions  
+2. Measure how good each solution is (**fitness**)  
+3. Keep the best ones (**selection**)  
+4. Combine them (**crossover**)  
+5. Randomly tweak them (**mutation**)  
+6. Repeat for many generations  
+
+Over time, the population **“evolves” toward better solutions**.
+
+---
+
+### ⚙️ What the EA Is Optimizing
+
+In this project, the EA improves the **Phase 1 neural network** by tuning:
+
+- Learning rate  
+- Dropout  
+- Layer sizes  
+- Weight decay  
+- (Optionally) feature selection  
+
+Each set of choices is one **individual** in the population.
+
+---
+
+### 🧪 What “Fitness” Means (Very Important)
+
+Fitness tells us how good a model is.
+
+In this phase:
+
+- **Fitness = Validation R² (primary metric)**  
+- MAPE is also tracked as a secondary metric  
+
+⚠️ **Critical Rule (No Data Leakage):**
+
+- Training data → used to train models  
+- Validation data → used to measure fitness  
+- Test data → **NOT used during EA at all**  
+
+This ensures fair and unbiased results
+
+---
+
+### 🔒 What “Leakage-Safe” Means in Phase 2
+
+We follow strict rules to avoid cheating (even accidentally):
+
+- The **same data split from Phase 1 is reused**
+- The EA **never sees the test set**
+- All decisions (selection, mutation, best model) are based only on **validation performance**
+
+If the test set is used early, the results become invalid.
+
+---
+
+### ♻️ What “Reproducible” Means Here
+
+To make sure results can be repeated exactly:
+
+- Random seeds are fixed  
+- Population size and number of generations are fixed  
+- The same dataset split is reused  
+- The entire notebook runs from start to finish without manual changes  
+- All experiments are run on **NRP JupyterHub (PyTorch2 stack)**  
+
+This is required for fairness and grading
+
+---
+
+### ⏱️ Why We Use a Fixed Compute Budget
+
+The EA must run under a **strict compute limit**:
+
+- Fixed population size  
+- Fixed number of generations  
+- No unlimited searching  
+
+This ensures:
+
+- Fair comparison between teams  
+- Controlled runtime  
+- Meaningful trade-off between accuracy and cost  
+
+---
+
+### 📈 What We Measure in Phase 2
+
+We track two main things:
+
+#### 1. Performance Improvement
+- R²  
+- RMSE  
+- MAE  
+- MAPE  
+
+We compare:
+- Phase 1 NN  
+- EA-optimized NN  
+
+#### 2. Optimization Behavior
+- Best fitness per generation  
+- Average fitness per generation  
+- Total runtime  
+- Number of model evaluations  
+
+This helps us understand:
+- Did the EA actually improve the model?
+- How much did it cost (time and compute)?
+
+---
+
+### 🧪 How We Test H2 (Fair Comparison)
+
+To test our hypothesis:
+
+1. Select the **best EA model using validation only**
+2. Evaluate it **once on the test set**
+3. Compare it to the Phase 1 NN
+
+We report:
+
+- **ΔR² (change in performance)**
+- **ΔMAPE (change in error)**
+
+We may also use:
+- Mean ± standard deviation  
+- Bootstrap confidence intervals  
+
+This ensures the improvement is real and not just random noise
+
+---
+
+### 🧠 Key Idea of Phase 2
+
+Phase 1 asked:
+> “Can a neural network learn this problem?”
+
+Phase 2 asks:
+> “Can we make that neural network better using intelligent search?”
+
+---
+
+### 🏁 What Success Looks Like
+
+Phase 2 is successful if:
+
+- The EA improves validation and test performance  
+- The improvement is consistent (not random)  
+- The process is reproducible  
+- The compute cost is clearly reported
+
 ---
 
 # 📊 Dataset & Reproducibility Protocol
