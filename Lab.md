@@ -2554,13 +2554,661 @@ The individual encoding defines how each solution is built and tested.
 
 # ⚙️ Evolutionary Algorithm Design
 
+### 🎯 Objective
+
+In this section, we design the **Evolutionary Algorithm (EA)** that will optimize our neural network from Phase 1.
+
+The goal is to:
+
+> Automatically search for better model settings using a structured, repeatable process.
+
+This replaces manual trial-and-error with a **systematic optimization strategy**.
+
+---
+
+### 🧠 What This Section Builds
+
+This section implements the **core EA pipeline**, including:
+
+- Population initialization  
+- Fitness evaluation  
+- Selection of best individuals  
+- Crossover (combining solutions)  
+- Mutation (random changes)  
+- Evolution across generations  
+
+Each part works together to gradually improve model performance.
+
+---
+
+## 🧩 Key Components of the EA
+
+### 🧬 1. Population
+
+The **population** is a group of individuals (models).
+
+- Each individual = one neural network configuration  
+- The population contains many different configurations  
+
+Example:
+- 50 or 100 individuals per generation  
+
+---
+
+### 🎲 2. Initialization
+
+We start by creating a **random population**:
+
+- Each individual is randomly generated from the search space  
+- This ensures diversity (different starting points)  
+
+This is important because:
+
+> More diversity → better chance of finding good solutions
+
+---
+
+### 🧪 3. Fitness Evaluation
+
+Each individual is evaluated using:
+
+- **Training set → train model**  
+- **Validation set → compute R² (fitness)**  
+
+⚠️ Test set is NOT used here  
+
+This step answers:
+
+> “How good is this model?”
+
+---
+
+### 🏆 4. Selection
+
+We choose the **best individuals** based on fitness.
+
+- Higher R² = better chance of being selected  
+- Poor-performing individuals are removed  
+
+This step ensures:
+
+> Good solutions are more likely to survive
+
+---
+
+### 🧬 5. Crossover (Recombination)
+
+Crossover combines two good individuals to create a new one.
+
+Example:
+- Parent A → learning rate  
+- Parent B → layer structure  
+
+New child = mix of both
+
+This allows:
+
+> Good traits to combine and improve further
+
+---
+
+### 🎲 6. Mutation
+
+Mutation randomly changes part of an individual.
+
+Examples:
+- Slightly change learning rate  
+- Increase or decrease dropout  
+
+This helps:
+
+- Explore new possibilities  
+- Avoid getting stuck in local optima  
+
+---
+
+### 🏅 7. Elitism (Important)
+
+Elitism means:
+
+- The **best individuals are always kept** for the next generation  
+
+This ensures:
+
+> We never lose the best solution found so far
+
+---
+
+### 🔁 8. Generations (Evolution Loop)
+
+The EA runs for multiple generations:
+
+1. Evaluate population  
+2. Select best individuals  
+3. Apply crossover and mutation  
+4. Create new population  
+
+Repeat for a fixed number of generations  
+
+Over time:
+
+> The population improves step by step
+
+---
+
+## ⏱️ Fixed Compute Budget (Required)
+
+The EA must follow strict limits:
+
+- Fixed population size  
+- Fixed number of generations  
+- No early stopping  
+
+This ensures:
+
+- Fair comparison across teams  
+- Controlled runtime  
+- Reproducibility  
+
+---
+
+## 📊 What We Track During Evolution
+
+To understand EA behavior, we log:
+
+- Best fitness (R²) per generation  
+- Average fitness per generation  
+
+This helps us see:
+
+- If the EA is improving  
+- When it starts to level off (convergence)
+
+---
+
+## 🔒 Methodology Rules (Must Follow)
+
+To keep results valid:
+
+- Train only on **training set**  
+- Evaluate fitness only on **validation set**  
+- Test set is used **only once at the end**  
+- Same data split from Phase 1 is reused  
+
+Breaking these rules causes **data leakage**.
+
+---
+
+## ♻️ Reproducibility Requirements
+
+The EA must be fully reproducible:
+
+- Fixed random seeds  
+- Same search space  
+- Same population size and generations  
+- Notebook runs end-to-end without changes  
+- Executed on NRP JupyterHub  
+
+---
+
+## 🧠 Why EA Design Matters
+
+A well-designed EA:
+
+- Improves model performance  
+- Uses compute efficiently  
+- Produces stable, repeatable results  
+
+A poorly designed EA can:
+
+- Fail to improve performance  
+- Overfit validation data  
+- Waste compute resources  
+
+---
+
+## 📌 Key Takeaway
+
+The Evolutionary Algorithm is the **engine of optimization** in Phase 2.
+
+It works by:
+
+- Testing many solutions  
+- Keeping the best ones  
+- Improving them over time  
+
+> If designed correctly, the EA can find better models than manual tuning while staying fair, controlled, and reproducible.
+
 ---
 
 # 🔁 Evolutionary Optimization Loop
 
+### 🎯 Objective
+
+In this section, we implement the **core loop of the Evolutionary Algorithm (EA)**.
+
+This loop is where the actual learning happens.
+
+The goal is:
+
+> Repeatedly improve the population of models over multiple generations.
+
+---
+
+### 🧠 What Is the Optimization Loop? (Simple Explanation)
+
+The optimization loop is a cycle that runs again and again.
+
+Each cycle is called a **generation**.
+
+In every generation, the EA:
+
+1. Tests all models  
+2. Picks the best ones  
+3. Creates new models  
+4. Replaces the old population  
+
+Over time:
+
+> The models get better and better
+
+---
+
+## 🔄 Step-by-Step Loop Process
+
+Each generation follows the same steps:
+
+---
+
+### 🧪 Step 1: Evaluate Fitness
+
+For every individual in the population:
+
+- Train the model using the **training set**  
+- Compute **validation R² (fitness)**  
+
+This tells us:
+
+> “How good is this model?”
+
+---
+
+### 🏆 Step 2: Select the Best Individuals
+
+- Rank individuals based on fitness  
+- Keep the top-performing ones  
+- Remove weaker models  
+
+This ensures:
+
+> Only strong models move forward
+
+---
+
+### 🧬 Step 3: Generate New Individuals
+
+Create new individuals using:
+
+#### Crossover
+- Combine two good individuals  
+- Mix their parameters  
+
+#### Mutation
+- Randomly adjust parameters  
+- Introduce new variations  
+
+This helps:
+
+- Explore new solutions  
+- Improve performance  
+
+---
+
+### 🏅 Step 4: Apply Elitism
+
+- Keep the **best individuals unchanged**  
+- Carry them directly to the next generation  
+
+This guarantees:
+
+> The best solution is never lost
+
+---
+
+### 🔁 Step 5: Form the Next Generation
+
+- Combine:
+  - Elite individuals  
+  - New offspring  
+
+- Replace the old population  
+
+Now the next generation is ready.
+
+---
+
+## 🔢 Loop Structure (Conceptual Code)
+
+```python
+for generation in range(GENERATIONS):
+
+    # Step 1: Evaluate fitness
+    evaluate_population()
+
+    # Step 2: Select best individuals
+    selected = selection(population)
+
+    # Step 3: Create new individuals
+    offspring = crossover_and_mutate(selected)
+
+    # Step 4: Apply elitism
+    next_population = keep_best(selected) + offspring
+
+    population = next_population
+```
+
+---
+
+## ⏱️ Fixed Number of Generations (Required)
+
+The loop runs for a fixed number of generations.
+
+Example:
+- 20 generations  
+- 50 generations  
+
+⚠️ Important rules:
+- No early stopping  
+- No changing the number during execution  
+
+This ensures fairness and reproducibility.
+
+---
+
+## 📊 What We Track During the Loop
+
+For each generation, we record:
+
+- Best validation R²  
+- Average validation R²  
+
+This allows us to:
+
+- Plot performance over time  
+- See if the EA is improving  
+- Detect when improvement slows down  
+
+---
+
+## 📈 What “Good” Behavior Looks Like
+
+A well-functioning EA should show:
+
+- Increasing best fitness over generations  
+- Improving average fitness  
+- Stable convergence at the end  
+
+---
+
+## ⚠️ Common Mistakes to Avoid
+
+### ❌ Using the Test Set in the Loop
+- This causes data leakage  
+- Results become invalid  
+
+### ❌ Changing Settings Mid-Run
+- Breaks reproducibility  
+- Makes results unfair  
+
+### ❌ Not Tracking Fitness
+- No way to prove improvement  
+
+---
+
+## 🔒 Methodology Rules (Strict)
+
+During the loop:
+
+- Train → training set only  
+- Evaluate → validation set only  
+- Test set → never used here  
+
+These rules must always be followed.
+
+---
+
+## ♻️ Reproducibility Requirements
+
+To ensure consistent results:
+
+- Use fixed random seeds  
+- Keep population size constant  
+- Keep generation count constant  
+- Run entire loop without manual changes  
+
+---
+
+## 🧠 Why This Loop Matters
+
+This loop is the heart of the EA.
+
+It is where:
+
+- Models compete  
+- Weak solutions are removed  
+- Strong solutions evolve  
+
+---
+
+## 📌 Key Takeaway
+
+The evolutionary optimization loop is a repeating improvement process.
+
+Each generation builds on the previous one.
+
+> If implemented correctly, the loop will steadily produce better models while staying fair, controlled, and reproducible.
+
 ---
 
 # 📈 Convergence Tracking & Compute Budget
+
+### 🎯 Objective
+
+In this section, we track how the Evolutionary Algorithm (EA) improves over time and measure how much compute it uses.
+
+The goals are:
+
+- Show that the EA is actually learning (convergence)  
+- Track how expensive the optimization is (compute cost)  
+
+---
+
+## 🧠 What Is “Convergence”? (Simple Explanation)
+
+Convergence means:
+
+> The EA is no longer improving much and has reached its best solution.
+
+At the beginning:
+- Models improve quickly  
+
+Later:
+- Improvements become smaller  
+
+Eventually:
+- Performance stabilizes  
+
+This is called **convergence**.
+
+---
+
+## 📊 What We Track for Convergence
+
+For each generation, we record:
+
+- **Best Validation R²** → the best model in that generation  
+- **Average Validation R²** → the average performance of all models  
+
+---
+
+## 📈 Why These Metrics Matter
+
+These two values help us understand:
+
+- Is the EA improving over time?  
+- Is the population getting better overall?  
+- Has the EA stopped improving?  
+
+---
+
+## 📉 Convergence Plot (Key Output)
+
+We create a plot showing:
+
+- X-axis → Generation number  
+- Y-axis → Validation R²  
+
+Lines:
+- Best fitness per generation  
+- Average fitness per generation  
+
+---
+
+## 🧠 How to Read the Plot
+
+A good convergence plot shows:
+
+- Best fitness increasing over time  
+- Average fitness also improving  
+- Curves flattening near the end  
+
+This means:
+
+> The EA successfully found a strong solution
+
+---
+
+## ⚠️ Warning Signs in the Plot
+
+Bad behavior includes:
+
+- Flat lines → no learning  
+- Random jumps → unstable optimization  
+- Decreasing performance → broken implementation  
+
+These indicate problems in the EA.
+
+---
+
+## ⏱️ What Is Compute Budget?
+
+Compute budget means:
+
+> How much time and resources the EA is allowed to use
+
+This includes:
+
+- Number of generations  
+- Population size  
+- Total number of model evaluations  
+- Total runtime  
+
+---
+
+## 🔢 Total Model Evaluations
+
+Each individual requires training a neural network.
+
+So total evaluations =
+
+> population size × number of generations
+
+Example:
+- 50 individuals × 20 generations = **1000 model trainings**
+
+---
+
+## ⏲️ Runtime Tracking
+
+We record:
+
+- Total execution time  
+- Time per generation (optional)  
+
+This helps us answer:
+
+> How expensive is the EA compared to Phase 1?
+
+---
+
+## ⚖️ Why Compute Budget Matters
+
+The EA usually gives better performance, but:
+
+- It costs more time  
+- It requires more computation  
+
+This is important for final comparison:
+
+> Is the improvement worth the cost?
+
+---
+
+## 🔒 Fairness Requirement
+
+To ensure fair experiments:
+
+- Population size must be fixed  
+- Number of generations must be fixed  
+- No early stopping  
+- Same budget must be used for all runs  
+
+This prevents unfair advantages.
+
+---
+
+## ♻️ Reproducibility Requirements
+
+To ensure results can be repeated:
+
+- Same compute budget every run  
+- Same random seeds  
+- Same dataset and splits  
+- Same EA settings  
+
+---
+
+## 📊 What We Report
+
+At the end of this section, we must report:
+
+- Convergence plot  
+- Best validation R² achieved  
+- Total runtime  
+- Total number of evaluations  
+
+---
+
+## 🧠 Why This Section Matters
+
+Without convergence tracking:
+
+- We cannot prove the EA worked  
+
+Without compute tracking:
+
+- We cannot compare cost vs performance  
+
+---
+
+## 📌 Key Takeaway
+
+This section shows:
+
+- **How the EA improves over time**  
+- **How much it costs to run**  
+
+> A good EA not only improves performance, but does so in a controlled and measurable way.
 
 ---
 
