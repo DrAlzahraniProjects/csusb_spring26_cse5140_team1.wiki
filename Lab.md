@@ -3214,10 +3214,481 @@ This section shows:
 
 # 📊 Evaluation
 
+### 🎯 Objective
+
+In this section, we evaluate how well the **Evolutionary Algorithm (EA)** improved our neural network.
+
+The goals are:
+
+- Compare the **Phase 1 Neural Network** vs the **EA-optimized Neural Network**  
+- Measure how much performance improved  
+- Ensure results are fair and unbiased  
+
+---
+
+## 🧠 What Are We Evaluating?
+
+We are comparing two models:
+
+- **Baseline Model (Phase 1 NN)**  
+- **Optimized Model (EA + NN)**  
+
+Both models use:
+
+- The same dataset  
+- The same features  
+- The same train/validation/test split  
+
+The only difference is:
+
+> The EA automatically tuned the neural network
+
+---
+
+## 🔒 One-Time Test Evaluation (Critical Rule)
+
+The **test set is used only once** in this section.
+
+Steps:
+
+1. Select the best EA model using **validation only**  
+2. Evaluate that model on the **test set**  
+3. Compare results to Phase 1  
+
+⚠️ The test set must NOT be used earlier  
+This prevents data leakage and ensures fair results.
+
+---
+
+## 📊 Evaluation Metrics
+
+We use the following metrics:
+
+### 📈 R² (Primary Metric)
+- Measures how well predictions match real values  
+- Higher is better  
+
+---
+
+### 📉 RMSE (Root Mean Squared Error)
+- Measures average prediction error  
+- Penalizes large errors more  
+
+---
+
+### 📉 MAE (Mean Absolute Error)
+- Measures average absolute error  
+- Easier to interpret than RMSE  
+
+---
+
+### 📊 MAPE (Important for Final Comparison)
+- Measures percentage error  
+- Used for cross-dataset comparison  
+
+---
+
+## ⚠️ Important Note About Metrics
+
+- RMSE and MAE depend on units (seconds)  
+- R² and MAPE are better for comparison  
+
+> Final conclusions should focus on **R² and MAPE**
+
+---
+
+## 📊 Comparing Results
+
+We compare:
+
+- Phase 1 Neural Network  
+- EA-Optimized Neural Network  
+
+We calculate:
+
+- **ΔR² (change in R²)**  
+- **ΔMAPE (change in percentage error)**  
+
+---
+
+## 📈 What Improvement Means
+
+Good improvement looks like:
+
+- Higher R²  
+- Lower RMSE and MAE  
+- Lower MAPE  
+
+Example:
+
+- R² increases → model explains more variance  
+- MAPE decreases → predictions are closer to real values  
+
+---
+
+## 🧪 Statistical Validation (Optional but Recommended)
+
+To ensure results are not random, we can use:
+
+- Mean and standard deviation  
+- Bootstrap confidence intervals  
+
+This helps answer:
+
+> Is the improvement real or just luck?
+
+---
+
+## ⚖️ Fair Comparison Rules
+
+To ensure a valid comparison:
+
+- Same data split must be used  
+- Same features must be used  
+- Same evaluation metrics must be used  
+- Test set must only be used once  
+
+---
+
+## ⏱️ Including Compute Cost
+
+Evaluation is not just about accuracy.
+
+We must also consider:
+
+- Total runtime  
+- Number of model evaluations  
+
+This helps answer:
+
+> Did the EA improve performance enough to justify the extra cost?
+
+---
+
+## 🧠 What This Section Proves
+
+This section shows:
+
+- Whether the EA actually improved the model  
+- How much improvement was achieved  
+- Whether the improvement is meaningful  
+
+---
+
+## 📌 Key Takeaway
+
+Evaluation is the final check of Phase 2.
+
+It answers:
+
+> Did the Evolutionary Algorithm make the neural network better?
+
+A strong result shows:
+
+- Clear improvement in R² and MAPE  
+- Fair and unbiased testing  
+- Transparent reporting of compute cost  
+
+> If all rules are followed, the results can be trusted and used in the final comparison.
+
 ---
 
 # 🧭 Importance
 
+### 🎯 Objective
+
+In this section, we explain **why the Evolutionary Algorithm (EA) is important** and what it adds to the project.
+
+The goal is to understand:
+
+- What new value EA brings  
+- Why optimization matters  
+- How this helps answer the project’s research questions  
+
+---
+
+## 🧠 What Makes Phase 2 Different?
+
+In Phase 1, we:
+
+- Built a neural network  
+- Tuned it manually  
+- Measured its performance  
+
+In Phase 2, we:
+
+> Let the algorithm automatically search for better solutions
+
+This is a major shift from:
+
+- Human decision-making → **Automated optimization**
+
+---
+
+## ⚙️ Why Optimization Is Important
+
+Even a good model can be improved.
+
+Small changes in settings like:
+
+- Learning rate  
+- Layer sizes  
+- Dropout  
+
+can make a big difference in performance.
+
+The problem is:
+
+> There are too many combinations to test manually
+
+---
+
+## 🧬 How EA Solves This Problem
+
+The Evolutionary Algorithm:
+
+- Tries many combinations automatically  
+- Learns which ones work best  
+- Improves them over time  
+
+This allows us to:
+
+- Explore more possibilities  
+- Find better models  
+- Avoid guesswork  
+
+---
+
+## 📈 What We Learn from EA
+
+Phase 2 helps us answer:
+
+- Can optimization improve performance?  
+- How much improvement is possible?  
+- Is the improvement consistent?  
+
+This directly supports:
+
+- **RQ3** (optimization effectiveness)  
+- **H2** (EA improves NN performance)
+
+---
+
+## ⚖️ Trade-Off: Accuracy vs Cost
+
+EA often improves performance, but:
+
+- It takes more time  
+- It uses more compute  
+
+So we must ask:
+
+> Is the improvement worth the cost?
+
+This is a key idea for the final phase of the project.
+
+---
+
+## 🔍 Why This Matters in Real Life
+
+In real-world systems:
+
+- Models are rarely perfect at first  
+- Optimization is required for better performance  
+
+EA is useful because:
+
+- It works on complex problems  
+- It handles many parameters at once  
+- It does not require exact mathematical solutions  
+
+---
+
+## 🧠 Key Insight
+
+Phase 2 shows that:
+
+> Building a model is not enough — optimizing it is just as important
+
+---
+
+## 📊 Connection to Final Project Goals
+
+This phase prepares us for:
+
+- Comparing **NN vs EA vs Fuzzy Systems**  
+- Understanding trade-offs between:
+  - Accuracy  
+  - Compute cost  
+  - Interpretability  
+
+---
+
+## ⚠️ Important Reminder
+
+Improvement must be:
+
+- Measured fairly  
+- Statistically supported  
+- Reproducible  
+
+Otherwise:
+
+> The results cannot be trusted
+
+---
+
+## 📌 Key Takeaway
+
+The Evolutionary Algorithm adds **intelligent optimization** to our project.
+
+It helps us:
+
+- Improve model performance  
+- Understand trade-offs  
+- Move from simple modeling → advanced optimization  
+
+> Phase 2 is not just about better results — it is about learning how optimization works and why it matters.
+
 ---
 
 # 🧪 Hypothesis H2 Test & Conclusion
+
+### 🎯 Objective
+
+In this section, we test our main hypothesis for Phase 2:
+
+> **H2:** An EA-optimized neural network will perform better than the Phase 1 neural network.
+
+We use controlled, fair evaluation to determine if this statement is true.
+
+---
+
+## 🧠 What We Are Testing
+
+We compare two models:
+
+- **Phase 1 Neural Network (baseline)**  
+- **EA-Optimized Neural Network (Phase 2)**  
+
+Both models are evaluated using:
+
+- The same dataset  
+- The same features  
+- The same train/validation/test split  
+
+The only difference is:
+
+> The Phase 2 model was optimized using an Evolutionary Algorithm
+
+---
+
+## 🔒 Fair Testing Procedure (Very Important)
+
+To keep results valid:
+
+1. The EA selects the best model using **validation data only**  
+2. The final model is evaluated **once on the test set**  
+3. No further tuning is allowed after seeing test results  
+
+⚠️ This prevents data leakage and ensures honest results.
+
+---
+
+## 📊 What We Compare
+
+We compare the models using:
+
+- **R² (higher is better)**  
+- **MAPE (lower is better)**  
+
+We also calculate:
+
+- **ΔR² = EA Model − Phase 1 Model**  
+- **ΔMAPE = EA Model − Phase 1 Model**  
+
+---
+
+## 📈 Interpreting the Results
+
+### ✅ H2 is Supported if:
+
+- R² increases (positive ΔR²)  
+- MAPE decreases (negative ΔMAPE)  
+- Improvement is consistent and not random  
+
+---
+
+### ⚠️ H2 is NOT Supported if:
+
+- R² does not improve  
+- MAPE does not improve  
+- Improvements are very small or inconsistent  
+
+---
+
+## 🧪 Statistical Validation (Recommended)
+
+To make sure results are not due to randomness, we can use:
+
+- Multiple runs of the EA  
+- Mean and standard deviation  
+- Bootstrap confidence intervals  
+
+This helps confirm:
+
+> The improvement is real and reliable
+
+---
+
+## ⚖️ Considering Compute Cost
+
+Even if the EA improves performance, we must also consider:
+
+- How long it took to run  
+- How many models were trained  
+
+This helps answer:
+
+> Was the improvement worth the extra cost?
+
+---
+
+## 🧠 What We Learned
+
+From this phase, we learn:
+
+- Whether optimization improves neural networks  
+- How much improvement is possible  
+- The trade-off between accuracy and compute cost  
+
+---
+
+## 📝 Final Conclusion
+
+Based on the evaluation:
+
+- If the EA model shows clear improvement → **H2 is supported**  
+- If not → **H2 is not supported**  
+
+The conclusion must be based on:
+
+- Test set results  
+- Fair comparison  
+- Proper methodology  
+
+---
+
+## 📌 Key Takeaway
+
+This section answers the main question of Phase 2:
+
+> Did the Evolutionary Algorithm make the neural network better?
+
+A strong conclusion shows:
+
+- Clear improvement in R² and MAPE  
+- No data leakage  
+- Reproducible results  
+
+> This provides evidence for whether EA optimization is truly effective for this problem.
