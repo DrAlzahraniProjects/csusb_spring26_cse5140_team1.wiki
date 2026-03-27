@@ -1865,12 +1865,12 @@ A carefully tuned MLP on engineered tabular features produces a **measurable and
 
 | Flowchart Block | Lab Section |
 |----------------|-------------|
-| Place Holder | Place Holder |
-| Place Holder | Place Holder |
-| Place Holder | Place Holder |
-| Place Holder | Place Holder |
-| Place Holder | Place Holder |
-| Place Holder | Place Holder |
+| Define Dataset & Reproducibility Rules | Dataset & Reproducibility Protocol |
+| Define Objective & Fitness Function (R²) | Optimization Objective & Fitness Function |
+| Initialize Population (Search Space & Individuals) | Search Space & Individual Encoding |
+| Evolutionary Algorithm Components (Selection, Crossover, Mutation) | Evolutionary Algorithm Design |
+| Run Evolution Loop (Generations & Optimization Process) | Evolutionary Optimization Loop |
+| Track Convergence & Evaluate Final Model | Convergence Tracking & Compute Budget / Evaluation |
 
 The flowchart visually represents the controlled workflow required for Phase 2.  
 Each block corresponds exactly to one section below, ensuring our implementation follows a clean, reproducible, and logically ordered pipeline.
