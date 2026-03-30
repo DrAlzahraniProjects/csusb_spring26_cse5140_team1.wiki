@@ -1,3 +1,21 @@
+# 🧠 Lab Phases:
+
+---
+
+<table>
+<tr>
+<td width="35%" valign="top">
+<ol>
+<li>🧠 <a href="#-phase-1--neural-networks-implementation">Phase 1 &mdash; Neural Networks Implementation</a></li>
+<li>📊 <a href="#-phase-2--evolutionary-algorithms-implementation">Phase 2 &mdash; Evolutionary Algorithms Implementation</a></li>
+<li>🛠️ <a href="#-phase-3--fuzzy-systems-implementation">Phase 3 &mdash; Fuzzy Systems Implementation</a></li>
+</ol>
+</td>
+</tr>
+</table>
+
+---
+
 # 🧠 Phase 1 — Neural Networks Implementation
 
 ---
