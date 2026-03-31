@@ -88,7 +88,7 @@ To ensure fairness and consistency across teams:
 - 📦 We use the first **1,000,000 rows**
 - 🎲 Data is shuffled using a **fixed random seed**
 - ✂️ A strict **50% holdout set** is reserved for final evaluation
-- 🖥️ Final experiments are executed on **NRP JupyterHub (PyTorch2 environment)**
+- 🖥️ Final experiments are executed on **NRP JupyterHub (TensorFlow environment)**
 
 ---
 
@@ -138,7 +138,7 @@ Outstanding contributors on the winning team receive **bonus points** toward the
 - 🧪 [Lab](Lab) — Technical progress and code
 
 ### 🧠 Concept Pages
-- 🔥 [PyTorch](Pytorch) — The deep learning framework we use
+- 🔥 [TensorFlow](TensorFlow) — The deep learning framework we use
 - 🛠️ [Feature Engineering](Feature-engineering) — Turning raw data into powerful inputs
 - 📊 [Regression & Prediction](Regression-and-prediction) — Predicting trip duration
 - 🧬 [Evolutionary Algorithms](Evolutionary-Algorithms-(EA)) — Nature-inspired optimization
