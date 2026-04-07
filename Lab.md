@@ -1870,9 +1870,11 @@ A carefully tuned MLP on engineered tabular features produces a **measurable and
 </td>
 <td width="65%" valign="top" align="center">
 
+
+
 <h3>Phase 2 Flowchart</h3>
 
-<img alt="Solution diagram" src="https://github.com/user-attachments/assets/e2c7ed29-608e-4b6e-8739-6efd754eddd4" style="width:100%; max-width:450px; height:auto; display:block; margin:0 auto;"/>
+<img alt="Solution diagram" src="https://github.com/user-attachments/assets/7c643ca7-ccb7-4114-b6fb-ad22b417e64c" style="width:100%; max-width:450px; height:auto; display:block; margin:0 auto;"/>
 
 </td>
 </tr>
