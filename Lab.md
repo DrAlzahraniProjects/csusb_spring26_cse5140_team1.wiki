@@ -1839,6 +1839,7 @@ A carefully tuned MLP on engineered tabular features produces a **measurable and
 """))
 ```
 ---
+
 # 🧠 Phase 2 — Evolutionary Algorithms Implementation
 
 ---
@@ -1899,1816 +1900,3430 @@ Each block corresponds exactly to one section below, ensuring our implementation
 
 ### 🎯 Objective
 
-In Phase 2, we use an **Evolutionary Algorithm (EA)** to improve the neural network from Phase 1.
+In Phase 2, we reorganize the full `EA_Optimization.ipynb` notebook into the lab page’s ten-section structure. The notebook markdown is preserved as prose and definitions, the Python cells are preserved as fenced code blocks, and notebook outputs are intentionally omitted.
 
-Instead of manually choosing settings (like learning rate or layers), the EA **automatically searches for better combinations** by mimicking natural selection.
-
-This phase answers:
+This phase asks whether an **Evolutionary Algorithm (EA)** can improve the Phase 1 neural network through automated hyperparameter search, under a fixed and reproducible compute budget.
 
 - **RQ3:** Can an evolutionary algorithm improve neural network performance?
 - **H2:** An EA-optimized neural network will perform better than the Phase 1 neural network.
 
----
-
-### 🧩 What This Lab Implements (Notebook-Aligned)
-
-This lab follows the same structure as Phase 1 but adds an **optimization layer on top of the neural network**.
-
-Instead of training one model, we now:
-
-- Create many different model configurations (called *individuals*)
-- Evaluate how good each one is
-- Keep the best ones
-- Combine and modify them to create new candidates
-- Repeat this process over multiple generations
-
-This creates a **search process that gradually improves performance over time**.
+### 🧩 Notebook-Aligned Overview
 
 ---
+#### Words We Use in This Notebook (Glossary)
 
-### 🧠 What Is an Evolutionary Algorithm (Simple Explanation)
+Before reading the code, here is a more visual version of the main terms. The goal is to make the notebook easier to follow even if you are new to machine learning.
 
-An Evolutionary Algorithm works like natural evolution:
+*Embedded notebook figure omitted in lab-page version.*
 
-1. Start with a **population** of random solutions  
-2. Measure how good each solution is (**fitness**)  
-3. Keep the best ones (**selection**)  
-4. Combine them (**crossover**)  
-5. Randomly tweak them (**mutation**)  
-6. Repeat for many generations  
+<div style="display:flex; flex-wrap:wrap; gap:14px; margin:12px 0 4px 0;">
 
-Over time, the population **“evolves” toward better solutions**.
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #BFD7F4; border-radius:14px; padding:14px 16px; background:#F8FBFF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">Models and settings</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>Model:</b> A program that learns from data to make predictions.</li><li style="margin:0 0 8px 0;"><b>Baseline model:</b> A simpler reference model we compare against.</li><li style="margin:0 0 8px 0;"><b>Neural network:</b> A model that learns patterns by adjusting many small weights.</li><li style="margin:0 0 8px 0;"><b>Hyperparameter:</b> A setting chosen before training, like learning rate or number of layers.</li><li style="margin:0 0 8px 0;"><b>Log-transform:</b> Using log(x+1) so very long trips do not dominate the learning process.</li><li style="margin:0 0 8px 0;"><b>Z-score scaling:</b> Putting features on a similar scale so the model trains more smoothly.</li>
+  </ul>
+</div>
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #F5C978; border-radius:14px; padding:14px 16px; background:#FFF9EF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">EA search words</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>Evolutionary Algorithm (EA):</b> A search method that improves solutions over time.</li><li style="margin:0 0 8px 0;"><b>Genetic Algorithm (GA):</b> A type of EA that uses selection, crossover, and mutation.</li><li style="margin:0 0 8px 0;"><b>Individual / candidate:</b> One specific hyperparameter choice being tested.</li><li style="margin:0 0 8px 0;"><b>Population:</b> A group of candidates in one round.</li><li style="margin:0 0 8px 0;"><b>Generation:</b> One round of the search.</li><li style="margin:0 0 8px 0;"><b>Fitness:</b> The score used to judge a candidate. Here, fitness = validation R².</li>
+  </ul>
+</div>
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #9DD5A5; border-radius:14px; padding:14px 16px; background:#EEF8F1;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">How candidates change</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>Selection:</b> Keeping the better candidates as parents.</li><li style="margin:0 0 8px 0;"><b>Crossover:</b> Mixing two parents to create a child candidate.</li><li style="margin:0 0 8px 0;"><b>Mutation:</b> Making a small random change to explore new options.</li><li style="margin:0 0 8px 0;"><b>Elitism:</b> Keeping the best candidate unchanged so a good solution is not lost.</li>
+  </ul>
+</div>
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #D4B9E8; border-radius:14px; padding:14px 16px; background:#FBF7FF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">Evaluation words</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>Training set:</b> The 70% used to teach the model.</li><li style="margin:0 0 8px 0;"><b>Validation set:</b> The 15% used during tuning and EA search.</li><li style="margin:0 0 8px 0;"><b>Test set:</b> The 15% saved for the final honest score.</li><li style="margin:0 0 8px 0;"><b>R²:</b> How much variation the model explains. Higher is better.</li><li style="margin:0 0 8px 0;"><b>MAPE:</b> Average percent error. Lower is better.</li><li style="margin:0 0 8px 0;"><b>RMSE:</b> Error in seconds that punishes big mistakes more.</li><li style="margin:0 0 8px 0;"><b>MAE:</b> Average absolute error in seconds.</li><li style="margin:0 0 8px 0;"><b>Bootstrap confidence interval:</b> A resampling method that checks whether a difference is likely real.</li>
+  </ul>
+</div>
+</div>
+
+<div style="margin-top:10px; font-size:15px; color:#374151;">
+<b>Reading tip:</b> if you forget a term later, come back to this section first. Most of the notebook is built from these same ideas.
+</div>
 
 ---
+##### What this notebook does
 
-### ⚙️ What the EA Is Optimizing
+In this notebook, we use an **Evolutionary Algorithm (EA)** to improve a **neural network model** that predicts how long a taxi trip will take in New York City.
 
-In this project, the EA improves the **Phase 1 neural network** by tuning:
-
-- Learning rate  
-- Dropout  
-- Layer sizes  
-- Weight decay  
-- (Optionally) feature selection  
-
-Each set of choices is one **individual** in the population.
-
----
-
-### 🧪 What “Fitness” Means (Very Important)
-
-Fitness tells us how good a model is.
-
-In this phase:
-
-- **Fitness = Validation R² (primary metric)**  
-- MAPE is also tracked as a secondary metric  
-
-⚠️ **Critical Rule (No Data Leakage):**
-
-- Training data → used to train models  
-- Validation data → used to measure fitness  
-- Test data → **NOT used during EA at all**  
-
-This ensures fair and unbiased results
+The EA helps us choose the best **hyperparameters**(for example: learning rate, number of layers, and dropout).
 
 ---
 
-### 🔒 What “Leakage-Safe” Means in Phase 2
+##### How the idea works
 
-We follow strict rules to avoid cheating (even accidentally):
+Instead of guessing good settings, we use a process inspired by biology:
 
-- The **same data split from Phase 1 is reused**
-- The EA **never sees the test set**
-- All decisions (selection, mutation, best model) are based only on **validation performance**
+- We start with many different possible settings (*candidates*)
+- We test how well each one performs using validation data
+- We keep the best ones and combine them to create new settings
+- We repeat this process over many rounds (*generations*)
 
-If the test set is used early, the results become invalid.
-
----
-
-### ♻️ What “Reproducible” Means Here
-
-To make sure results can be repeated exactly:
-
-- Random seeds are fixed  
-- Population size and number of generations are fixed  
-- The same dataset split is reused  
-- The entire notebook runs from start to finish without manual changes  
-- All experiments are run on **NRP JupyterHub (PyTorch2 stack)**  
-
-This is required for fairness and grading
+Over time, the settings “evolve” to become better and better.
 
 ---
 
-### ⏱️ Why We Use a Fixed Compute Budget
+##### Why we do this
 
-The EA must run under a **strict compute limit**:
+A neural network’s performance depends heavily on its settings.
 
-- Fixed population size  
-- Fixed number of generations  
-- No unlimited searching  
+- Bad settings → poor predictions  
+- Good settings → better accuracy  
 
-This ensures:
-
-- Fair comparison between teams  
-- Controlled runtime  
-- Meaningful trade-off between accuracy and cost  
+The Evolutionary Algorithm helps us **search for better settings automatically** instead of guessing.
 
 ---
 
-### 📈 What We Measure in Phase 2
+##### What we compare at the end
 
-We track two main things:
+At the end of the notebook, we compare:
 
-#### 1. Performance Improvement
-- R²  
-- RMSE  
-- MAE  
-- MAPE  
+- A **baseline model** (a simple model used for comparison, such as Linear Regression)
+- The **EA-optimized model** (the improved model found using evolution)
 
-We compare:
-- Phase 1 NN  
-- EA-optimized NN  
+We evaluate both models using metrics like:
 
-#### 2. Optimization Behavior
-- Best fitness per generation  
-- Average fitness per generation  
-- Total runtime  
-- Number of model evaluations  
+- **R²** (how well the model explains the data)
+- **MAPE** (average percent error)
 
-This helps us understand:
-- Did the EA actually improve the model?
-- How much did it cost (time and compute)?
+This helps us answer an important question:
+
+👉 *Was the extra computation from the EA worth it?*
+
+---
+#### How to Run This Notebook
+
+Follow these steps to run the notebook from start to finish:
+
+1. **Open the notebook in NRP JupyterHub (required for final results).**  
+   You may test locally, but all final experiments must be run on NRP to ensure fairness and reproducibility.
+
+2. **Check your compute device.**  
+   The first code cell will show whether you are using a GPU or CPU.  
+   - GPU: faster (recommended)  
+   - CPU: works correctly but may take longer  
+
+3. **Run every cell in order, from top to bottom.**  
+   In Jupyter, click `Kernel → Restart & Run All`.
+
+4. **Do not skip cells or run them out of order.**  
+   Each step depends on previous outputs.
+
+5. **Output files** (plots, logs, and saved models) will be created automatically in the `../artifacts/phase2/` folder.
+
+6. **Expected runtime:**  
+   The full Evolutionary Algorithm run may take **15–60 minutes** depending on hardware.
 
 ---
 
-### 🧪 How We Test H2 (Fair Comparison)
+##### ⚠️ Quick Test Mode (Optional)
 
-To test our hypothesis:
+If you only want to check that the notebook runs correctly:
 
-1. Select the **best EA model using validation only**
-2. Evaluate it **once on the test set**
-3. Compare it to the Phase 1 NN
+- You may temporarily reduce:
+  - `GENERATIONS` (e.g., 2)
+  - `POPULATION_SIZE` (e.g., 5)
 
-We report:
-
-- **ΔR² (change in performance)**
-- **ΔMAPE (change in error)**
-
-We may also use:
-- Mean ± standard deviation  
-- Bootstrap confidence intervals  
-
-This ensures the improvement is real and not just random noise
+👉 **Important:** These reduced settings are only for testing.  
+You must restore the original values before generating final results, since the project requires a fixed compute budget for fair comparison.
 
 ---
+#### GPU Preflight Check
 
-### 🧠 Key Idea of Phase 2
-
-Phase 1 asked:
-> “Can a neural network learn this problem?”
-
-Phase 2 asks:
-> “Can we make that neural network better using intelligent search?”
-
----
-
-### 🏁 What Success Looks Like
-
-Phase 2 is successful if:
-
-- The EA improves validation and test performance  
-- The improvement is consistent (not random)  
-- The process is reproducible  
-- The compute cost is clearly reported
-
----
-
-# 📊 Dataset & Reproducibility Protocol
-
-### 🎯 Why This Section Matters
-
-This section ensures that our Evolutionary Algorithm (EA) experiments are:
-
-- **Fair** (no cheating or hidden advantages)  
-- **Consistent** (same setup every time)  
-- **Reproducible** (anyone can rerun and get the same results)  
-
-If these rules are not followed, the results are **not valid for grading or comparison**.
-
----
-
-## 📦 Dataset Rule (Same as Phase 1)
-
-We use the **exact same dataset setup from Phase 1**.
-
-- Only the first **1,000,000 rows** are used  
-- The dataset is **shuffled using a fixed random seed**  
-- No additional data is added  
-
-⚠️ This is required for fairness across both teams and all phases.
-
----
-
-## 🔀 Data Splitting Rule (Critical)
-
-We reuse the **exact same split from Phase 1**:
-
-- **70% Training** → used to train models  
-- **15% Validation** → used for EA fitness (very important)  
-- **15% Test (Holdout)** → used once at the very end  
-
-### ❗ Important Rule
-
-- The **test set is NEVER used during EA optimization**  
-- It is only used once for final evaluation  
-
-If the test set is used early → **this is data leakage and invalidates results**
-
----
-
-## 🧪 How Data Is Used in Phase 2
-
-Each part of the data has a specific job:
-
-### 🟦 Training Set
-- Used to train each neural network  
-- The EA does NOT evaluate fitness here  
-
-### 🟨 Validation Set
-- Used to measure **fitness (R²)**  
-- The EA uses this to decide which models are better  
-
-### 🟥 Test Set (Holdout)
-- Used **only once after EA finishes**  
-- Used to compare:
-  - Phase 1 Neural Network  
-  - EA-Optimized Neural Network  
-
----
-
-## 🔒 No Data Leakage (Strict Enforcement)
-
-To keep results honest:
-
-- No test data is used during:
-  - Training  
-  - EA fitness evaluation  
-  - Hyperparameter selection  
-
-- All decisions are based ONLY on:
-  - Training + Validation  
-
-This follows the project rules and ensures fair comparison.
-
----
-
-## ♻️ Reproducibility Rules
-
-To make sure results can be repeated exactly:
-
-### 🔢 Fixed Random Seeds
-- Same seed is used for:
-  - Data shuffling  
-  - EA population initialization  
-  - Mutation randomness  
-
-This ensures the **same results every time**.
-
----
-
-### ⚙️ Fixed EA Settings (Compute Budget)
-
-The EA must use:
-
-- Fixed **population size**  
-- Fixed **number of generations**  
-- Fixed **mutation and crossover rules**  
-
-⚠️ No changing settings mid-run  
-⚠️ No unlimited searching  
-
-This keeps experiments fair and controlled.
-
----
-
-### 💻 Required Execution Environment
-
-All final results must be run on:
-
-- **NRP JupyterHub**
-- **PyTorch2 stack**
-
-This ensures:
-
-- Same hardware  
-- Same software  
-- Fair comparison across teams  
-
----
-
-## 🔁 End-to-End Reproducibility
-
-The notebook must:
-
-- Run from top to bottom with **no manual edits**
-- Use fixed seeds
-- Produce the **same outputs every time**
-
-Anyone (including the instructor) should be able to:
-
-1. Click **Run All**
-2. Get the same results
-
----
-
-## 📌 Key Takeaway
-
-This protocol ensures:
-
-- No unfair advantage  
-- No hidden mistakes  
-- No accidental data leakage  
-
-So when we say the EA improved the model, we know:
-
-> The improvement is real, fair, and reproducible.
-
----
-
-# 🎯 Optimization Objective & Fitness Function
-
-### 🎯 What This Section Does
-
-In Phase 2, the Evolutionary Algorithm (EA) needs a clear goal.
-
-This section defines:
-
-- **What we are trying to improve (objective)**
-- **How we measure success (fitness function)**
-
-Without this, the EA would not know what “better” means.
-
----
-
-## 🧠 Optimization Objective (Simple Explanation)
-
-The goal of the EA is:
-
-> **Find the best neural network settings that improve prediction performance**
-
-Instead of manually tuning the model, the EA automatically searches for:
-
-- Better hyperparameters  
-- Better model configurations  
-
----
-
-## ⚙️ What the EA Is Optimizing
-
-Each EA “individual” represents a **complete neural network setup**, including:
-
-- Learning rate  
-- Dropout  
-- Layer sizes  
-- Weight decay  
-- (Optional) feature subset  
-
-The EA tests many of these combinations and keeps improving them over time.
-
----
-
-## 🧪 What Is the Fitness Function?
-
-The **fitness function** tells the EA how good each model is.
-
-In this project:
-
-> **Fitness = Validation R² (primary metric)**
-
-This means:
-
-- Higher R² → better model  
-- Lower R² → worse model  
-
----
-
-## 📊 Why We Use R² for Fitness
-
-R² measures how well the model explains the data.
-
-- R² = 1 → perfect predictions  
-- R² = 0 → no better than guessing  
-- R² < 0 → worse than guessing  
-
-We use R² because:
-
-- It is **unitless (fair across datasets)**  
-- It matches project evaluation rules  
-- It clearly shows improvement  
-
----
-
-## 📉 Secondary Metric: MAPE
-
-We also track:
-
-- **MAPE (Mean Absolute Percentage Error)**  
-
-MAPE helps us understand:
-
-- How far predictions are from true values (in %)
-
-⚠️ Important:
-- MAPE is **NOT used for fitness selection**
-- It is used only for **analysis and final comparison**
-
----
-
-## 🔒 Critical Rule: Validation-Only Fitness
-
-The fitness function must follow this rule:
-
-- Train model → **training set only**  
-- Evaluate fitness → **validation set only**  
-
-❗ The test set is NEVER used here
-
-This prevents data leakage and keeps results fair.
-
----
-
-## 🚫 What Happens If We Break This Rule?
-
-If the EA uses the test set during optimization:
-
-- The model “learns” the test answers  
-- Final results become artificially high  
-- The experiment becomes **invalid**
-
----
-
-## 🔁 How Fitness Is Used in the EA
-
-For each generation:
-
-1. Create a population of models  
-2. Train each model on training data  
-3. Compute **fitness (validation R²)**  
-4. Select the best models  
-5. Generate new models using:
-   - Crossover  
-   - Mutation  
-
-This process repeats and improves performance over time.
-
----
-
-## 📈 What We Track During Optimization
-
-To understand how well the EA is working, we log:
-
-- Best validation R² per generation  
-- Average validation R² per generation  
-
-This helps us see:
-
-- If the EA is improving  
-- If it has stopped improving (converged)
-
----
-
-## ⚖️ Fair Comparison Requirement
-
-The EA must be compared fairly to Phase 1:
-
-- Same dataset  
-- Same feature set  
-- Same data splits  
-- Same evaluation metrics  
-
-The only difference is:
-
-> **EA automatically finds better model settings**
-
----
-
-## 📌 Key Takeaway
-
-The fitness function is the **core of the EA**.
-
-It ensures:
-
-- The algorithm improves the right thing  
-- Results are fair and comparable  
-- No data leakage occurs  
-
-> If the fitness function is wrong, the entire EA optimization becomes meaningless.
-
----
-
-# 🧬 Search Space & Individual Encoding
-
-### 🎯 What This Section Does
-
-In Phase 2, the Evolutionary Algorithm (EA) needs to know:
-
-- **What options it is allowed to try (search space)**
-- **How each solution is represented (individual encoding)**
-
-This defines **what the EA can explore** and **how it builds new models**.
-
----
-
-## 🧠 What Is a Search Space? (Simple Explanation)
-
-The **search space** is the list of all possible model settings the EA can try.
-
-Think of it like:
-
-> “All the possible combinations of settings the EA is allowed to explore”
-
-If the search space is too small → the EA can’t improve much  
-If it’s too large → the EA becomes slow and inefficient  
-
----
-
-## ⚙️ Our Defined Search Space
-
-Each individual (solution) includes:
-
-- **Learning rate** → how fast the model learns  
-- **Dropout** → helps prevent overfitting  
-- **Layer sizes** → controls model complexity  
-- **Weight decay** → regularization strength  
-
-Example structure:
+> **What this does:** Checks whether a GPU (graphics processing unit) is available. A GPU can speed up model training significantly.  
+> **Why it matters:** If no GPU is found, the notebook will still run correctly, but training may be slower. On NRP, make sure you are using the correct environment if faster execution is needed.
 
 ```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# 🔍 GPU Preflight Check (Run this BEFORE the EA cell)
+# Import os so this cell can use that library.
+import os
+# Import tensorflow as tf so this cell can use that library.
+import tensorflow as tf
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("=== GPU PRECHECK ===")
+# Compute or store a value in `gpus` for use later in the notebook.
+gpus = tf.config.list_physical_devices("GPU")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("TensorFlow version:", tf.__version__)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("GPU count:", len(gpus))
+
+# Conditional check: run this block only when gpus is true.
+if gpus:
+    # Loop over i, gpu in enumerate(gpus) so the same operations are applied repeatedly.
+    for i, gpu in enumerate(gpus):
+        # Print a message or result so the notebook shows useful runtime feedback.
+        print(f"GPU {i}:", gpu)
+    # Print a message or result so the notebook shows useful runtime feedback.
+    print("Running on GPU")
+# Else branch: handle the alternate or cleanup path.
+else:
+    # Print a message or result so the notebook shows useful runtime feedback.
+    print("Running on CPU — STOP if you expected GPU")
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print(
+    # Execute this line as part of the current analysis step.
+    "NRP image hint:",
+    # Execute this line as part of the current analysis step.
+    os.environ.get("JUPYTER_IMAGE_SPEC")
+    # Execute this line as part of the current analysis step.
+    or os.environ.get("CONTAINER_IMAGE")
+    # Execute this line as part of the current analysis step.
+    or os.environ.get("JUPYTERHUB_IMAGE")
+    # Execute this line as part of the current analysis step.
+    or os.environ.get("IMAGE_NAME")
+    # Execute this line as part of the current analysis step.
+    or "UNKNOWN",
+# Execute this line as part of the current analysis step.
+)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("=== END PRECHECK ===")
+```
+
+---
+
+## 📊 Dataset & Reproducibility Protocol
+
+The notebook’s Step 1.1 and Step 1.2 material belongs here. This includes the shared dataset policy, fixed split reuse from Phase 1, deterministic seeding, feature-pipeline consistency, train-only standardization, and the notebook’s verification checkpoints.
+
+---
+#### Fair Evaluation Rules
+
+To make sure our results are honest and trustworthy, we follow strict rules about how data is used.
+
+We use a **70% / 15% / 15% split** (train / validation / test).
+
+*Embedded notebook figure omitted in lab-page version.*
+
+<div style="display:flex; flex-wrap:wrap; gap:14px; margin:12px 0;">
+
+<div style="flex:1 1 250px; min-width:250px; border:1px solid #BFD7F4; border-radius:14px; padding:14px 16px; background:#F8FBFF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:8px;">Training set (70%)</div>
+  <div style="line-height:1.5;">Used to teach the neural network. Every candidate trains on this part.</div>
+</div>
+<div style="flex:1 1 250px; min-width:250px; border:1px solid #F5C978; border-radius:14px; padding:14px 16px; background:#FFF9EF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:8px;">Validation set (15%)</div>
+  <div style="line-height:1.5;">Used during the EA search to score fitness and compare candidates.</div>
+</div>
+<div style="flex:1 1 250px; min-width:250px; border:1px solid #9DD5A5; border-radius:14px; padding:14px 16px; background:#EEF8F1;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:8px;">Test set (15%)</div>
+  <div style="line-height:1.5;">Saved for one final honest check after tuning is completely finished.</div>
+</div>
+</div>
+
+##### Why this matters
+
+- The **training set** is where the model learns.  
+- The **validation set** helps the EA choose better hyperparameters.  
+- The **test set** stays untouched until the end, so the final score is fair.  
+
+<div style="margin-top:8px; padding:12px 14px; border-left:4px solid #DC2626; background:#FEF2F2;">
+<b>Important:</b> if the test set is used too early, the model can accidentally "learn" the answers and the final result will look better than it really is. That is called <b>data leakage</b>.
+</div>
+
+#### Cell 1 — Imports, Constants & TensorFlow/Keras Device
+
+> **What this does:** Loads all required Python libraries and defines key constants that control the entire notebook.  
+> **Why it matters:** All later steps depend on these settings. Keeping them fixed ensures the experiment is consistent and reproducible.
+
+---
+
+##### EA Data & Evaluation Protocol
+
+###### Data Splits
+- **Train set:** Used ONLY for neural network training.  
+- **Validation set:** Used ONLY for EA fitness evaluation (selecting the best candidate).  
+- **Test set:** Never used during EA evolution. Used exactly once at the very end for final evaluation.  
+
+---
+
+###### Split Policy
+- The same **70/15/15 split from Phase 1 is reused**.  
+- The same random seed (`SEED = 42`) is used to keep results consistent across runs.  
+- No reshuffling or resplitting occurs inside this notebook.  
+
+---
+
+###### Evaluation Discipline
+- EA fitness is computed using **validation R² on the original scale (seconds)** so results are directly comparable to the baseline model.  
+- Validation **MAPE** is tracked as a secondary metric.  
+- **Test metrics are computed exactly once after EA completes**, ensuring no data leakage.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Import specific tools from pathlib for use below.
+from pathlib import Path
+# Import os so this cell can use that library.
+import os
+
+# Compute or store a value in `os.environ["TF_CPP_MIN_LOG_LEVEL"]` for use later in the notebook.
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "1"
+
+# Import numpy as np so this cell can use that library.
+import numpy as np
+# Import pandas as pd so this cell can use that library.
+import pandas as pd
+# Import tensorflow as tf so this cell can use that library.
+import tensorflow as tf
+# Import specific tools from tensorflow.keras for use below.
+from tensorflow.keras import Sequential
+# Import specific tools from tensorflow.keras.layers for use below.
+from tensorflow.keras.layers import Dense, Dropout, Input
+# Import specific tools from tensorflow.keras for use below.
+from tensorflow.keras import regularizers
+
+# Splitting dataset into train/test to evaluate generalization
+# Import specific tools from sklearn.model_selection for use below.
+from sklearn.model_selection import train_test_split
+# Import specific tools from sklearn.linear_model for use below.
+from sklearn.linear_model import Ridge
+# Import specific tools from sklearn.metrics for use below.
+from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
+
+# ── Constants (identical to Phase 1) ──
+# Compute or store a value in `SEED` for use later in the notebook.
+SEED = 42
+# Compute or store a value in `NROWS` for use later in the notebook.
+NROWS = 1_000_000
+# Compute or store a value in `TARGET` for use later in the notebook.
+TARGET = "trip_duration"
+# Compute or store a value in `CLIP_MIN` for use later in the notebook.
+CLIP_MIN = -2.0
+# Compute or store a value in `CLIP_MAX` for use later in the notebook.
+CLIP_MAX = 13.0
+
+# Compute or store a value in `DATA_PATH` for use later in the notebook.
+DATA_PATH = Path("../data/train.csv")
+# Compute or store a value in `DATA_URL` for use later in the notebook.
+DATA_URL = "https://github.com/DrAlzahraniProjects/csusb_spring26_cse5140_team1/releases/download/v1.0/train.csv"
+
+# Compute or store a value in `ARTIFACTS_DIR` for use later in the notebook.
+ARTIFACTS_DIR = Path("../artifacts/phase2")
+# Create the directory if needed so later files can be written safely.
+ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+
+# Compute or store a value in `gpus` for use later in the notebook.
+gpus = tf.config.list_physical_devices("GPU")
+# Loop over gpu in gpus so the same operations are applied repeatedly.
+for gpu in gpus:
+    # Try branch: handle the alternate or cleanup path.
+    try:
+        # Execute this line as part of the current analysis step.
+        tf.config.experimental.set_memory_growth(gpu, True)
+    # Execute this line as part of the current analysis step.
+    except Exception:
+        # Explicitly do nothing here because no action is required in this branch.
+        pass
+
+# Compute or store a value in `device` for use later in the notebook.
+device = "GPU" if gpus else "CPU"
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("=" * 60)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("EA_Optimization.ipynb — Phase 2")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("=" * 60)
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  SEED:      {SEED}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  NROWS:     {NROWS:,}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  TARGET:    {TARGET}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  DATA_PATH: {DATA_PATH}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  Device:    {device}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  Visible GPUs: {len(gpus)}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("=" * 60)
+```
+
+#### Cell 2 — Deterministic Seeding
+
+> **What this does:** Sets Python, NumPy, and TensorFlow/Keras random number generators to the same starting point.  
+> **Why it matters:** This makes results as consistent as possible across runs. Random steps like data shuffling and weight initialization will behave the same way each time, which helps us fairly compare models.
+
+`SEED = 42` → This is an arbitrary but fixed number. Any number would work; 42 is a common convention. The important thing is that it stays the same for reproducibility.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Import os so this cell can use that library.
+import os
+# Import random so this cell can use that library.
+import random
+
+# Function definition: encapsulates reusable logic
+# Seeding random generators for reproducibility
+# Define the function `seed_everything` so this logic can be reused later.
+def seed_everything(seed=SEED):
+    # Compute or store a value in `os.environ["PYTHONHASHSEED"]` for use later in the notebook.
+    os.environ["PYTHONHASHSEED"] = str(seed)
+    # Execute this line as part of the current analysis step.
+    random.seed(seed)
+    # Execute this line as part of the current analysis step.
+    np.random.seed(seed)
+    # Execute this line as part of the current analysis step.
+    tf.keras.utils.set_random_seed(seed)
+
+# Execute this line as part of the current analysis step.
+seed_everything(SEED)
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"All RNGs seeded with {SEED}")
+```
+
+---
+### Step 1.1 — Data Verification
+
+Verify that Phase 2 uses the exact same dataset, shuffle, and splits as Phase 1.
+
+> **What this does:** Loads the NYC taxi trip dataset (first 1 million rows) using the same procedure as Phase 1, including the same shuffle and random seed.  
+> **Why it matters:** Using identical data ensures that any performance differences between models are due to the method (EA optimization), not changes in the data.
+
+---
+
+#### Cell 3 — Load Dataset
+
+- Load the first **1,000,000 rows** (project requirement).
+- Shuffle using the same seed (`SEED = 42`) to ensure the same row order as Phase 1.
+- No changes to the dataset, preprocessing, or splitting are made in this step.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Conditional check: run this block only when not DATA_PATH.exists() is true.
+if not DATA_PATH.exists():
+    # Import urllib.request so this cell can use that library.
+    import urllib.request
+    # Create the directory if needed so later files can be written safely.
+    DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
+    # Print a message or result so the notebook shows useful runtime feedback.
+    print("Downloading dataset...")
+    # Execute this line as part of the current analysis step.
+    urllib.request.urlretrieve(DATA_URL, DATA_PATH)
+    # Print a message or result so the notebook shows useful runtime feedback.
+    print("Download complete.")
+# Else branch: handle the alternate or cleanup path.
+else:
+    # Print a message or result so the notebook shows useful runtime feedback.
+    print("Dataset already exists at", DATA_PATH)
+
+# Compute or store a value in `df` for use later in the notebook.
+df = pd.read_csv(DATA_PATH, nrows=NROWS)
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"Loaded: {df.shape[0]:,} rows, {df.shape[1]} columns")
+
+# Seeding random generators for reproducibility
+# Compute or store a value in `df` for use later in the notebook.
+df = df.sample(frac=1.0, random_state=SEED).reset_index(drop=True)
+# Seeding random generators for reproducibility
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"Shuffled with seed={SEED}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"First 3 IDs after shuffle: {df['id'].head(3).tolist()}")
+```
+
+#### Cell 4 — Train / Validation / Test Splits
+
+> **What this does:** Splits the 1 million rows into three groups (train, validation, and test).  
+> **Why it matters:** Keeping these groups separate prevents **data leakage**, which happens when information from evaluation data influences training. This ensures our final results are honest and reliable.
+
+Phase 2 reuses the exact same split from Phase 1:
+
+- **70% Train (~700,000 rows)** — the model learns from these  
+- **15% Validation (~150,000 rows)** — the EA uses these to score candidates (fitness)  
+- **15% Test (~150,000 rows)** — saved for the final evaluation and used **exactly once**
+
+- The same split is reused with no reshuffling or resplitting.  
+- `random_state=SEED` ensures the split is consistent and reproducible across runs.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# ── Official 70/15/15 split (reuse Phase 1 policy) ──
+# Splitting dataset into train/test to evaluate generalization
+# Seeding random generators for reproducibility
+# Compute or store a value in `dev_df, test_df` for use later in the notebook.
+dev_df, test_df = train_test_split(df, test_size=0.15, random_state=SEED)
+# Splitting dataset into train/test to evaluate generalization
+# Seeding random generators for reproducibility
+# Compute or store a value in `train_df, val_df` for use later in the notebook.
+train_df, val_df = train_test_split(dev_df, test_size=(0.15/0.85), random_state=SEED)
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Split sizes:")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  train_df: {len(train_df):>8,} rows  (70%)")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  val_df:   {len(val_df):>8,} rows  (15%)")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  test_df:  {len(test_df):>8,} rows  (15%)")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  total:    {len(train_df) + len(val_df) + len(test_df):>8,} rows")
+
+# ── Assertions ──
+# Assert that this condition holds to catch a problem early if it fails.
+assert len(train_df) + len(val_df) + len(test_df) == NROWS, "Row count mismatch!"
+# Assert that this condition holds to catch a problem early if it fails.
+assert abs(len(train_df) - 700_000) < 1000, f"Train expected ~700k, got {len(train_df)}"
+# Assert that this condition holds to catch a problem early if it fails.
+assert abs(len(val_df) - 150_000) < 1000,   f"Val expected ~150k, got {len(val_df)}"
+# Assert that this condition holds to catch a problem early if it fails.
+assert abs(len(test_df) - 150_000) < 1000,  f"Test expected ~150k, got {len(test_df)}"
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\n✅ All split assertions passed — 70/15/15 verified")
+```
+
+#### Cell 6 — Step 1.1 Summary
+
+> **What this does:** Prints a verification table to confirm the dataset, row counts, and split sizes match Phase 1.  
+> **Why it matters:** This ensures the experiment is consistent and reproducible. If anything is incorrect (such as wrong row count or seed), it will be detected before training begins.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Compute or store a value in `verification_summary` for use later in the notebook.
+verification_summary = pd.DataFrame([
+    # Execute this line as part of the current analysis step.
+    {"Check": "Dataset rows loaded", "Expected": "1,000,000", "Actual": f"{len(df):,}", "Status": "✅"},
+# Seeding random generators for reproducibility
+    # Execute this line as part of the current analysis step.
+    {"Check": "Random seed", "Expected": "42", "Actual": str(SEED), "Status": "✅"},
+
+    # Execute this line as part of the current analysis step.
+    {"Check": "Train rows", "Expected": "~700,000", "Actual": f"{len(train_df):,}", "Status": "✅"},
+    # Execute this line as part of the current analysis step.
+    {"Check": "Validation rows", "Expected": "~150,000", "Actual": f"{len(val_df):,}", "Status": "✅"},
+    # Execute this line as part of the current analysis step.
+    {"Check": "Test rows", "Expected": "~150,000", "Actual": f"{len(test_df):,}", "Status": "✅"},
+
+    # Execute this line as part of the current analysis step.
+    {"Check": "Total rows", "Expected": "1,000,000",
+     # Execute this line as part of the current analysis step.
+     "Actual": f"{len(train_df)+len(val_df)+len(test_df):,}", "Status": "✅"},
+
+    # Execute this line as part of the current analysis step.
+    {"Check": "No re-splitting", "Expected": "Single split only",
+# Seeding random generators for reproducibility
+     # Compute or store a value in `"Actual": f"random_state` for use later in the notebook.
+     "Actual": f"random_state={SEED}", "Status": "✅"},
+# Execute this line as part of the current analysis step.
+])
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("=" * 60)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("STEP 1.1 — DATA VERIFICATION RESULTS (70/15/15)")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("=" * 60)
+# Print a message or result so the notebook shows useful runtime feedback.
+print(verification_summary.to_string(index=False))
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\n✅ Step 1.1 complete — dataset and 70/15/15 splits verified")
+```
+
+##### Visual guide — What the Step 1.1 table is confirming
+
+*Embedded notebook figure omitted in lab-page version.*
+
+In plain language, this means Phase 2 is using the **same starting point** as Phase 1. That matters because we want any difference in performance to come from the **optimization method**, not from a different dataset or a different split.
+
+---
+### Step 1.2 — Feature & Preprocessing Consistency
+
+Verify that the same feature engineering pipeline and scaling procedure from Phase 1 are applied exactly the same way.
+
+---
+
+#### Cell 7 — Feature Engineering Functions
+
+> **What this does:** Defines functions that convert raw taxi data (such as pickup time and GPS coordinates) into numerical features that a neural network can use.  
+> **Why it matters:** The model cannot directly understand dates or locations, so we transform them into meaningful numbers. Using the exact same features as Phase 1 ensures a fair and consistent comparison.
+
+---
+
+##### Feature families
+
+- **Temporal:** pickup hour, day of week, month, plus cyclical (sin/cos) versions so the model understands that hour 23 and hour 0 are close together  
+- **Spatial:** differences in latitude/longitude and straight-line distance (haversine distance)  
+- **Context (proxies):** passenger count, store-and-forward flag, and vendor ID (simple indicators that may affect trip duration)
+
+---
+
+##### Consistency rules
+
+- The exact same feature set from Phase 1 is used (no new or modified features).  
+- The same preprocessing steps are applied in the same order.  
+- Any scaling or normalization uses **training data only**, preventing data leakage.  
+- This ensures results are reproducible and differences come only from the EA optimization.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Function definition: encapsulates reusable logic
+# Define the function `haversine_km` so this logic can be reused later.
+def haversine_km(lat1, lon1, lat2, lon2):
+    # Start a documentation string that explains the block below.
+    """Vectorized Haversine distance in km."""
+    # Compute or store a value in `R` for use later in the notebook.
+    R = 6371.0
+    # Compute or store a value in `lat1` for use later in the notebook.
+    lat1 = np.radians(lat1); lon1 = np.radians(lon1)
+    # Compute or store a value in `lat2` for use later in the notebook.
+    lat2 = np.radians(lat2); lon2 = np.radians(lon2)
+    # Compute or store a value in `dlat` for use later in the notebook.
+    dlat = lat2 - lat1
+    # Compute or store a value in `dlon` for use later in the notebook.
+    dlon = lon2 - lon1
+    # Compute or store a value in `a` for use later in the notebook.
+    a = np.sin(dlat/2.0)**2 + np.cos(lat1)*np.cos(lat2)*np.sin(dlon/2.0)**2
+    # Return the computed value so the caller can use it.
+    return 2 * R * np.arcsin(np.sqrt(a))
+
+# Function definition: encapsulates reusable logic
+# Define the function `build_features` so this logic can be reused later.
+def build_features(dfin: pd.DataFrame) -> pd.DataFrame:
+    # Compute or store a value in `X` for use later in the notebook.
+    X = pd.DataFrame(index=dfin.index)
+
+    # Temporal
+    # Compute or store a value in `dt` for use later in the notebook.
+    dt = pd.to_datetime(dfin["pickup_datetime"], errors="coerce")
+    # Compute or store a value in `X["pickup_hour"]` for use later in the notebook.
+    X["pickup_hour"]  = dt.dt.hour.fillna(0).astype(int)
+    # Compute or store a value in `X["pickup_dow"]` for use later in the notebook.
+    X["pickup_dow"]   = dt.dt.dayofweek.fillna(0).astype(int)
+    # Compute or store a value in `X["pickup_month"]` for use later in the notebook.
+    X["pickup_month"] = dt.dt.month.fillna(0).astype(int)
+
+    # Compute or store a value in `X["hour_sin"]` for use later in the notebook.
+    X["hour_sin"] = np.sin(2*np.pi*X["pickup_hour"]/24)
+    # Compute or store a value in `X["hour_cos"]` for use later in the notebook.
+    X["hour_cos"] = np.cos(2*np.pi*X["pickup_hour"]/24)
+    # Compute or store a value in `X["dow_sin"]` for use later in the notebook.
+    X["dow_sin"]  = np.sin(2*np.pi*X["pickup_dow"]/7)
+    # Compute or store a value in `X["dow_cos"]` for use later in the notebook.
+    X["dow_cos"]  = np.cos(2*np.pi*X["pickup_dow"]/7)
+
+    # Spatial
+    # Compute or store a value in `X["delta_lat"]` for use later in the notebook.
+    X["delta_lat"] = (dfin["dropoff_latitude"] - dfin["pickup_latitude"]).astype(float)
+    # Compute or store a value in `X["delta_lon"]` for use later in the notebook.
+    X["delta_lon"] = (dfin["dropoff_longitude"] - dfin["pickup_longitude"]).astype(float)
+    # Compute or store a value in `X["haversine_km"]` for use later in the notebook.
+    X["haversine_km"] = haversine_km(
+        # Execute this line as part of the current analysis step.
+        dfin["pickup_latitude"].astype(float),
+        # Execute this line as part of the current analysis step.
+        dfin["pickup_longitude"].astype(float),
+        # Execute this line as part of the current analysis step.
+        dfin["dropoff_latitude"].astype(float),
+        # Execute this line as part of the current analysis step.
+        dfin["dropoff_longitude"].astype(float),
+    # Execute this line as part of the current analysis step.
+    )
+
+    # Proxies
+    # Compute or store a value in `X["passenger_count"]` for use later in the notebook.
+    X["passenger_count"] = pd.to_numeric(dfin["passenger_count"], errors="coerce").fillna(0.0)
+    # Execute this line as part of the current analysis step.
+    X["store_and_fwd_Y"] = (dfin["store_and_fwd_flag"].astype(str).str.upper() == "Y").astype(int)
+
+    # Compute or store a value in `vendor_oh` for use later in the notebook.
+    vendor_oh = pd.get_dummies(dfin["vendor_id"].astype(str), prefix="vendor", drop_first=False)
+    # Compute or store a value in `X` for use later in the notebook.
+    X = pd.concat([X, vendor_oh], axis=1)
+
+    # Compute or store a value in `X` for use later in the notebook.
+    X = X.replace([np.inf, -np.inf], np.nan).fillna(0.0)
+    # Return the computed value so the caller can use it.
+    return X
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Feature functions defined (identical to Phase 1)")
+```
+
+#### Cell 8 — Build Feature Matrices & Align Columns
+
+> **What this does:** Applies the feature-building functions to the train, validation, and test sets, and prepares both original-scale and log-transformed target values.  
+> **Why it matters:** All datasets must have the exact same columns in the same order. If they do not match, the model may crash or produce incorrect results.
+
+---
+
+##### Key details
+
+- The **training set defines the feature columns**.  
+- Validation and test sets are aligned to match the training columns exactly.  
+
+This is necessary because some transformations (like one-hot encoding) can create different columns in different splits.
+
+---
+
+##### Target preparation
+
+- The original target (trip duration in seconds) is kept for final evaluation.  
+- A **log-transformed target** (`log1p`) is also created to help the model learn more effectively, especially for very long trips.
+
+---
+
+##### Consistency rules
+
+- The same feature pipeline is applied to all splits without modification.  
+- No information from validation or test data is used to change the training features.  
+- This ensures correct training and prevents data leakage.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Build train/val/test features using the SAME Phase 1 pipeline
+# Compute or store a value in `X_train` for use later in the notebook.
+X_train = build_features(train_df)
+# Compute or store a value in `feature_cols` for use later in the notebook.
+feature_cols = X_train.columns
+
+# Compute or store a value in `X_val` for use later in the notebook.
+X_val  = build_features(val_df).reindex(columns=feature_cols, fill_value=0.0)
+# Compute or store a value in `X_test` for use later in the notebook.
+X_test = build_features(test_df).reindex(columns=feature_cols, fill_value=0.0)
+
+# --- Keep BOTH original-scale and log-scale targets ---
+# Original scale = required for EA primary fitness (validation R²) and secondary MAPE
+# Compute or store a value in `y_train_orig` for use later in the notebook.
+y_train_orig = train_df[TARGET].to_numpy().astype(np.float64)
+# Compute or store a value in `y_val_orig` for use later in the notebook.
+y_val_orig   = val_df[TARGET].to_numpy().astype(np.float64)
+# Compute or store a value in `y_test_orig` for use later in the notebook.
+y_test_orig  = test_df[TARGET].to_numpy().astype(np.float64)
+
+# Log scale = optional supplemental diagnostics / continuity with Phase 1
+# Compute or store a value in `y_train_log` for use later in the notebook.
+y_train_log = np.log1p(y_train_orig)
+# Compute or store a value in `y_val_log` for use later in the notebook.
+y_val_log   = np.log1p(y_val_orig)
+# Compute or store a value in `y_test_log` for use later in the notebook.
+y_test_log  = np.log1p(y_test_orig)
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("X_train:", X_train.shape, "X_val:", X_val.shape, "X_test:", X_test.shape)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Targets prepared:")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Original scale:", y_train_orig.shape, y_val_orig.shape, y_test_orig.shape)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Log scale:     ", y_train_log.shape, y_val_log.shape, y_test_log.shape)
+```
+
+#### Cell 9 — Feature Family Verification
+
+> **What this does:** Checks that all expected features from Phase 1 are present and that there are no missing or invalid values.  
+> **Why it matters:** The model depends on having the exact same inputs. If a feature is missing or contains invalid values (such as NaN or infinite values), the model may perform worse or behave incorrectly.
+
+---
+
+##### What is verified
+
+- All feature columns match the exact set used in Phase 1  
+- No missing values (NaN)  
+- No invalid values (such as infinite numbers)  
+
+---
+
+##### Why this step is important
+
+- A missing or incorrect feature can silently reduce model performance  
+- Ensures the input data is consistent across all splits  
+- Helps guarantee a fair and reproducible comparison between models
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Compute or store a value in `EXPECTED_FEATURES` for use later in the notebook.
+EXPECTED_FEATURES = {
+    # Execute this line as part of the current analysis step.
+    "temporal": ["pickup_hour", "pickup_dow", "pickup_month",
+                 # Execute this line as part of the current analysis step.
+                 "hour_sin", "hour_cos", "dow_sin", "dow_cos"],
+    # Execute this line as part of the current analysis step.
+    "spatial":  ["delta_lat", "delta_lon", "haversine_km"],
+    # Execute this line as part of the current analysis step.
+    "proxies":  ["passenger_count", "store_and_fwd_Y"],
+# Execute this line as part of the current analysis step.
+}
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Feature family verification:")
+# Compute or store a value in `all_expected` for use later in the notebook.
+all_expected = []
+# Loop: iterates over a collection or range
+# Loop over family, cols in EXPECTED_FEATURES.items() so the same operations are applied repeatedly.
+for family, cols in EXPECTED_FEATURES.items():
+    # Compute or store a value in `missing` for use later in the notebook.
+    missing = [c for c in cols if c not in feature_cols]
+    # Conditional check: run this block only when missing is true.
+    if missing:
+        # Print a message or result so the notebook shows useful runtime feedback.
+        print(f"  ❌ {family}: MISSING {missing}")
+    # Else branch: handle the alternate or cleanup path.
+    else:
+        # Print a message or result so the notebook shows useful runtime feedback.
+        print(f"  ✅ {family}: {cols}")
+    # Execute this line as part of the current analysis step.
+    all_expected.extend(cols)
+
+# Check for vendor one-hot columns
+# Compute or store a value in `vendor_cols` for use later in the notebook.
+vendor_cols = [c for c in feature_cols if c.startswith("vendor_")]
+# Assert that this condition holds to catch a problem early if it fails.
+assert len(vendor_cols) >= 1, "No vendor one-hot columns found!"
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  ✅ vendor one-hot: {vendor_cols}")
+
+# Verify no NaN or Inf values
+# Assert that this condition holds to catch a problem early if it fails.
+assert not X_train.isnull().any().any(), "X_train has NaN values!"
+# Assert that this condition holds to catch a problem early if it fails.
+assert not X_val.isnull().any().any(), "X_val has NaN values!"
+# Assert that this condition holds to catch a problem early if it fails.
+assert not X_test.isnull().any().any(), "X_test has NaN values!"
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"\n  ✅ No NaN or Inf in any feature matrix")
+
+# Verify train/val/holdout have same number of columns
+# Assert that this condition holds to catch a problem early if it fails.
+assert X_train.shape[1] == X_val.shape[1] == X_test.shape[1], "Column count mismatch!"
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  ✅ All splits have {X_train.shape[1]} features")
+```
+
+#### Cell 10 — Z-Score Standardization
+
+> **What this does:** Rescales every feature so it has a mean of approximately 0 and a standard deviation of approximately 1.  
+> **Why it matters:** Neural networks train more effectively when all input features are on a similar scale. Without scaling, features with large values (like distance) can have a much bigger influence than features with small values (like a 0/1 flag).
+
+---
+
+**Important:**  
+- Scaling is computed using **training set statistics only** (mean and standard deviation).  
+- The same scaling is then applied to the validation and test sets.  
+- We do **not** use validation or test data to compute scaling values.  
+
+This prevents data leakage and ensures the experiment remains fair and reproducible.
+
+##### Visual guide — Z-score scaling
+
+*Embedded notebook figure omitted in lab-page version.*
+
+A helpful way to think about scaling is that it gives every feature the **same measuring ruler**.  
+That makes it easier for the neural network to learn from all features fairly instead of letting large-number features dominate just because their values are bigger.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Compute or store a value in `mu` for use later in the notebook.
+mu    = X_train.mean()
+# Compute or store a value in `sigma` for use later in the notebook.
+sigma = X_train.std().replace(0, 1)
+
+# Compute or store a value in `X_train_s` for use later in the notebook.
+X_train_s   = (X_train   - mu) / sigma
+# Compute or store a value in `X_val_s` for use later in the notebook.
+X_val_s     = (X_val     - mu) / sigma
+# Compute or store a value in `X_test_s` for use later in the notebook.
+X_test_s    = (X_test - mu) / sigma
+# Compute or store a value in `X_holdout_s` for use later in the notebook.
+X_holdout_s = X_test_s  # backward-compatible alias
+
+# Save scaling artifacts
+# Save the generated result to disk so it can be reused later.
+mu.to_csv(ARTIFACTS_DIR / "mu.csv")
+# Save the generated result to disk so it can be reused later.
+sigma.to_csv(ARTIFACTS_DIR / "sigma.csv")
+# Save the generated result to disk so it can be reused later.
+pd.Series(feature_cols, name="feature").to_csv(ARTIFACTS_DIR / "feature_cols.csv", index=False)
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Z-score scaling applied (train stats only):")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  X_train_s mean (should be ~0): {X_train_s.mean().mean():.6f}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  X_train_s std  (should be ~1): {X_train_s.std().mean():.6f}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"\nSaved mu, sigma, feature_cols to {ARTIFACTS_DIR}")
+```
+
+#### Cell 11 — Scaling Verification
+
+> **What this does:** Prints summary statistics of the scaled features to confirm they look reasonable.  
+> **Why it matters:** After scaling, features should have a mean close to 0 and a standard deviation close to 1 (especially for the training set). If values are far from these targets, it likely means something went wrong in the scaling step.
+
+---
+
+##### What to expect
+
+- Training features: mean ≈ 0, standard deviation ≈ 1  
+- Validation/test features: similar scale, but may differ slightly  
+
+This check helps confirm that preprocessing is correct before moving on to model training.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Scaled feature statistics (train):")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(X_train_s.describe().round(4).to_string())
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\n\nScaled feature statistics (validation):")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(X_val_s.describe().round(4).to_string())
+
+# The val set should have means close to 0 and stds close to 1
+# (not exact, because scaling uses train stats)
+# Compute or store a value in `val_means` for use later in the notebook.
+val_means = X_val_s.mean()
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"\nVal scaled means range: [{val_means.min():.4f}, {val_means.max():.4f}]")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("(Should be close to 0 — minor drift is expected since scaling uses train stats)")
+```
+
+#### Cell 12 — Step 1.2 Summary
+
+> **What this does:** Prints a checklist confirming that all feature engineering and preprocessing steps match Phase 1.  
+> **Why it matters:** This verifies that features, scaling, and data handling are consistent and free of errors before starting EA optimization.
+
+This serves as the final checkpoint (“green light”) to ensure the pipeline is correct, reproducible, and ready for fair comparison.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Compute or store a value in `feature_summary` for use later in the notebook.
+feature_summary = pd.DataFrame([
+    # Execute this line as part of the current analysis step.
+    {"Check": "Feature count", "Expected": "Phase 1 count", "Actual": str(len(feature_cols)), "Status": "✅"},
+    # Execute this line as part of the current analysis step.
+    {"Check": "Temporal features", "Expected": "7", "Actual": str(sum(1 for c in feature_cols if c in EXPECTED_FEATURES["temporal"])), "Status": "✅"},
+    # Execute this line as part of the current analysis step.
+    {"Check": "Spatial features", "Expected": "3", "Actual": str(sum(1 for c in feature_cols if c in EXPECTED_FEATURES["spatial"])), "Status": "✅"},
+    # Execute this line as part of the current analysis step.
+    {"Check": "Proxy features", "Expected": "2+", "Actual": str(sum(1 for c in feature_cols if c in EXPECTED_FEATURES["proxies"]) + len(vendor_cols)), "Status": "✅"},
+    # Execute this line as part of the current analysis step.
+    {"Check": "No NaN/Inf", "Expected": "True", "Actual": "True", "Status": "✅"},
+    # Compute or store a value in `{"Check": "Column alignment", "Expected": "All splits equal", "Actual": f"All` for use later in the notebook.
+    {"Check": "Column alignment", "Expected": "All splits equal", "Actual": f"All = {X_train.shape[1]} cols", "Status": "✅"},
+    # Execute this line as part of the current analysis step.
+    {"Check": "Scaling method", "Expected": "Z-score (train only)", "Actual": "Z-score (train only)", "Status": "✅"},
+    # Execute this line as part of the current analysis step.
+    {"Check": "Scaling artifacts saved", "Expected": "mu.csv, sigma.csv", "Actual": "Saved", "Status": "✅"},
+# Execute this line as part of the current analysis step.
+])
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("=" * 60)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("STEP 1.2 — FEATURE & PREPROCESSING CONSISTENCY RESULTS")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("=" * 60)
+# Create or update a visual output so the result is easier to inspect.
+display(feature_summary.to_string(index=False))
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\n✅ Step 1.2 complete — feature pipeline and scaling verified identical to Phase 1")
+```
+
+##### Visual guide — What the Step 1.2 consistency checks show
+
+*Embedded notebook figure omitted in lab-page version.*
+
+This picture summarizes the same idea as the printed checklist: the feature engineering pipeline is consistent, the feature matrix has the expected structure, and preprocessing was done in the safe way using **training statistics only**.
+
+#### Steps 1.1 & 1.2 Complete — Handoff Summary
+
+The data foundation for Phase 2 has been verified and is ready for modeling. All preprocessing steps match Phase 1, ensuring a fair and reproducible comparison.
+
+<div style="display:flex; flex-wrap:wrap; gap:14px; margin:14px 0;">
+
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #BFD7F4; border-radius:14px; padding:14px 16px; background:#F8FBFF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">Raw data tables</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>`train_df`, `val_df`, `test_df`</b> — Original DataFrames with the exact Phase 1 split</li>
+  </ul>
+</div>
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #9DD5A5; border-radius:14px; padding:14px 16px; background:#EEF8F1;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">Scaled model inputs</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>`X_train_s`, `X_val_s`, `X_test_s`</b> — Scaled feature matrices used by the neural network</li><li style="margin:0 0 8px 0;"><b>`X_holdout_s`</b> — Alias for `X_test_s` kept for compatibility</li>
+  </ul>
+</div>
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #F5C978; border-radius:14px; padding:14px 16px; background:#FFF9EF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">Targets</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>`y_train_orig`, `y_val_orig`, `y_test_orig`</b> — Original trip durations in seconds</li><li style="margin:0 0 8px 0;"><b>`y_train_log`, `y_val_log`, `y_test_log`</b> — Log-transformed targets used for training</li>
+  </ul>
+</div>
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #D4B9E8; border-radius:14px; padding:14px 16px; background:#FBF7FF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">Settings and metadata</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>`feature_cols`</b> — Ordered list of feature names</li><li style="margin:0 0 8px 0;"><b>`mu`, `sigma`</b> — Training-set scaling values</li><li style="margin:0 0 8px 0;"><b>`SEED`, `CLIP_MIN`, `CLIP_MAX`, `device`</b> — Global constants and runtime setup</li>
+  </ul>
+</div>
+</div>
+
+---
+
+##### Final checks
+
+- The same dataset, features, and preprocessing pipeline from Phase 1 are used  
+- Scaling is based on training data only  
+- The test set has not been used and remains untouched  
+
+---
+
+##### Next steps
+
+- **Step 1.3:** Confirm the reference (baseline) model  
+- **Step 2:** Run Evolutionary Algorithm optimization  
+- **Step 3:** Perform final evaluation and comparison
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Print a message or result so the notebook shows useful runtime feedback.
+print("=" * 60)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("STEPS 1.1 & 1.2 — HANDOFF SUMMARY")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("=" * 60)
+# Seeding random generators for reproducibility
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  Seed:             {SEED}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  Rows:             {NROWS:,}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  Train:            {len(train_df):,} rows  |  X_train_s: {X_train_s.shape}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  Validation:       {len(val_df):,} rows  |  X_val_s:   {X_val_s.shape}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  Test:          {len(test_df):,} rows  |  X_test_s: {X_test_s.shape}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  Features:         {len(feature_cols)}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  Scaling:          Z-score (train mu/sigma)")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  Device:           {device}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"  Artifacts saved:  {ARTIFACTS_DIR}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("=" * 60)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\n✅ Ready for Step 1.3 (Reference Model Confirmation)")
+```
+
+### Main EA Cell — Reproducibility, Environment Snapshot, and Audit Setup
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# ============================================================
+# Phase 2 — EA Optimization (TensorFlow/Keras, single-GPU, compliant version)
+# Primary EA fitness: validation R² on ORIGINAL scale
+# Secondary tracked metric: validation MAPE on ORIGINAL scale
+# Training target: log1p(duration) for stability (fitness/reporting
+#                  are still on original scale)
+# ============================================================
+
+# Import os so this cell can use that library.
+import os
+# Import sys so this cell can use that library.
+import sys
+# Import time so this cell can use that library.
+import time
+# Import json so this cell can use that library.
+import json
+# Import copy so this cell can use that library.
+import copy
+# Import random so this cell can use that library.
+import random
+# Import gc so this cell can use that library.
+import gc
+# Import platform so this cell can use that library.
+import platform
+# Import subprocess so this cell can use that library.
+import subprocess
+# Import hashlib so this cell can use that library.
+import hashlib
+# Import specific tools from pathlib for use below.
+from pathlib import Path
+
+# Import numpy as np so this cell can use that library.
+import numpy as np
+# Import pandas as pd so this cell can use that library.
+import pandas as pd
+# Import matplotlib.pyplot as plt so this cell can use that library.
+import matplotlib.pyplot as plt
+# Import tensorflow as tf so this cell can use that library.
+import tensorflow as tf
+# Import specific tools from tensorflow.keras for use below.
+from tensorflow.keras import Sequential
+# Import specific tools from tensorflow.keras.layers for use below.
+from tensorflow.keras.layers import Dense, Dropout, Input
+# Import specific tools from tensorflow.keras for use below.
+from tensorflow.keras import regularizers
+# Import specific tools from sklearn.metrics for use below.
+from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
+
+# ------------------------------------------------------------
+# 0) Sanity checks: required objects from earlier cells
+# ------------------------------------------------------------
+# Compute or store a value in `required_names` for use later in the notebook.
+required_names = [
+    # Execute this line as part of the current analysis step.
+    "SEED", "ARTIFACTS_DIR", "device",
+    # Execute this line as part of the current analysis step.
+    "X_train_s", "X_val_s", "X_test_s",
+    # Execute this line as part of the current analysis step.
+    "y_train_orig", "y_val_orig", "y_test_orig",
+    # Execute this line as part of the current analysis step.
+    "y_train_log", "y_val_log", "y_test_log",
+    # Execute this line as part of the current analysis step.
+    "log_generation_stats",
+    # Execute this line as part of the current analysis step.
+    "POPULATION_SIZE", "GENERATIONS",
+    # Execute this line as part of the current analysis step.
+    "MUTATION_RATE", "CROSSOVER_RATE", "ELITE_COUNT",
+    # Execute this line as part of the current analysis step.
+    "EPOCHS_PER_CANDIDATE", "PATIENCE", "TOTAL_EVALUATIONS",
+# Execute this line as part of the current analysis step.
+]
+# Compute or store a value in `missing` for use later in the notebook.
+missing = [name for name in required_names if name not in globals()]
+# Conditional check: run this block only when missing is true.
+if missing:
+    # Raise an error here so execution stops when the required condition is not met.
+    raise NameError(f"Missing required variables from earlier cells: {missing}")
+
+# Compute or store a value in `ARTIFACTS_DIR` for use later in the notebook.
+ARTIFACTS_DIR = Path(ARTIFACTS_DIR)
+# Create the directory if needed so later files can be written safely.
+ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+# Compute or store a value in `PLOTS_DIR` for use later in the notebook.
+PLOTS_DIR = ARTIFACTS_DIR / "plots"
+# Compute or store a value in `LOG_DIR` for use later in the notebook.
+LOG_DIR = ARTIFACTS_DIR / "ea_trial_logs"
+# Create the directory if needed so later files can be written safely.
+PLOTS_DIR.mkdir(parents=True, exist_ok=True)
+# Create the directory if needed so later files can be written safely.
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Device:", device)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Artifacts:", ARTIFACTS_DIR.resolve())
+
+# ------------------------------------------------------------
+# 1) NRP / environment snapshot (auditable evidence)
+# ------------------------------------------------------------
+# Define the function `_safe_cmd` so this logic can be reused later.
+def _safe_cmd(cmd):
+    # Try branch: handle the alternate or cleanup path.
+    try:
+        # Return the computed value so the caller can use it.
+        return subprocess.check_output(cmd, text=True, stderr=subprocess.STDOUT)
+    # Execute this line as part of the current analysis step.
+    except Exception as e:
+        # Return the computed value so the caller can use it.
+        return f"(command failed: {cmd} -> {e})\n"
+
+# Compute or store a value in `image_hint` for use later in the notebook.
+image_hint = (
+    # Execute this line as part of the current analysis step.
+    os.environ.get("JUPYTER_IMAGE_SPEC")
+    # Execute this line as part of the current analysis step.
+    or os.environ.get("CONTAINER_IMAGE")
+    # Execute this line as part of the current analysis step.
+    or os.environ.get("JUPYTERHUB_IMAGE")
+    # Execute this line as part of the current analysis step.
+    or os.environ.get("IMAGE_NAME")
+    # Execute this line as part of the current analysis step.
+    or "UNKNOWN"
+# Execute this line as part of the current analysis step.
+)
+
+# Compute or store a value in `gpus` for use later in the notebook.
+gpus = tf.config.list_physical_devices("GPU")
+# Compute or store a value in `gpu_names` for use later in the notebook.
+gpu_names = [gpu.name for gpu in gpus]
+# Compute or store a value in `env_snapshot` for use later in the notebook.
+env_snapshot = {
+    # Execute this line as part of the current analysis step.
+    "timestamp": pd.Timestamp.now().isoformat(),
+    # Execute this line as part of the current analysis step.
+    "platform": platform.platform(),
+    # Execute this line as part of the current analysis step.
+    "python_version": sys.version.replace("\n", " "),
+    # Execute this line as part of the current analysis step.
+    "python_executable": sys.executable,
+    # Execute this line as part of the current analysis step.
+    "tensorflow_version": tf.__version__,
+    # Execute this line as part of the current analysis step.
+    "device": str(device),
+    # Execute this line as part of the current analysis step.
+    "gpu_count": int(len(gpus)),
+    # Execute this line as part of the current analysis step.
+    "gpu_names": gpu_names,
+    # Execute this line as part of the current analysis step.
+    "nrp_image_hint": image_hint,
+# Execute this line as part of the current analysis step.
+}
+# Compute or store a value in `env_path` for use later in the notebook.
+env_path = ARTIFACTS_DIR / "environment_snapshot_phase2.json"
+# Save the generated result to disk so it can be reused later.
+env_path.write_text(json.dumps(env_snapshot, indent=2), encoding="utf-8")
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Saved environment snapshot to:", env_path.resolve())
+# Print a message or result so the notebook shows useful runtime feedback.
+print("NRP image hint:", image_hint)
+
+# ------------------------------------------------------------
+# 2) TensorFlow single-GPU / evaluation controls
+# ------------------------------------------------------------
+# Compute or store a value in `USE_GPU` for use later in the notebook.
+USE_GPU = len(gpus) > 0
+# Compute or store a value in `GPU_COUNT` for use later in the notebook.
+GPU_COUNT = len(gpus)
+# Compute or store a value in `EVAL_BATCH_SIZE` for use later in the notebook.
+EVAL_BATCH_SIZE = 65536 if USE_GPU else 16384
+
+# ------------------------------------------------------------
+# 3) Reproducibility helpers
+# ------------------------------------------------------------
+# Define the function `seed_everything` so this logic can be reused later.
+def seed_everything(seed=SEED):
+    # Compute or store a value in `os.environ["PYTHONHASHSEED"]` for use later in the notebook.
+    os.environ["PYTHONHASHSEED"] = str(seed)
+    # Execute this line as part of the current analysis step.
+    random.seed(seed)
+    # Execute this line as part of the current analysis step.
+    np.random.seed(seed)
+    # Execute this line as part of the current analysis step.
+    tf.keras.utils.set_random_seed(seed)
+
+# Execute this line as part of the current analysis step.
+seed_everything(SEED)
+```
+
+---
+
+## 🎯 Optimization Objective & Fitness Function
+
+In the notebook, the optimization goal is defined in one authoritative place: candidates are trained on the training split, selected by **validation R² on the original scale**, and tracked with **validation MAPE** as a secondary metric. The test split remains untouched until final evaluation.
+
+##### About the fitness function
+
+> **What comes next:** The fitness function (the code that trains one candidate and scores it) is defined inside the main EA cell below.  
+> **Why it matters:** The fitness function is the core of the Evolutionary Algorithm—it determines which candidates are considered “good” and should be kept.
+
+---
+
+##### How the fitness function works
+
+- Each candidate defines a set of model settings (hyperparameters)  
+- The model is trained using the **training set only**  
+- Performance is evaluated using the **validation set only (fitness = validation R²)**  
+- The **test set is never used during this process**
+
+---
+
+##### Implementation note
+
+We intentionally define the fitness function in only one place (inside the main EA loop).  
+This avoids duplication and ensures all candidates are evaluated consistently.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Step 2 uses the fitness/evaluation implementation defined in the main EA cell below.
+# We intentionally do NOT define a separate executable `fitness(individual)` here,
+# because duplicate fitness definitions make the notebook harder to audit and can
+# cause accidental inconsistency in the optimization objective.
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Cell 28 note: standalone fitness stub removed.")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("The authoritative EA fitness implementation appears in the main EA optimization cell.")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Primary objective there will be validation R² on original scale; MAPE is tracked as secondary.")
+```
+
+### Main EA Cell — Target Handling, Metrics, and Fitness-Space Helpers
+
+```python
+# ------------------------------------------------------------
+# 4) Metrics + target handling
+# ------------------------------------------------------------
+# Compute or store a value in `TRAIN_IN_LOG_SPACE` for use later in the notebook.
+TRAIN_IN_LOG_SPACE = True
+# Compute or store a value in `CLIP_MIN_LOG` for use later in the notebook.
+CLIP_MIN_LOG = -2.0
+# Compute or store a value in `CLIP_MAX_LOG` for use later in the notebook.
+CLIP_MAX_LOG = 13.0
+
+# Define the function `safe_expm1` so this logic can be reused later.
+def safe_expm1(yhat_log, clip_min=CLIP_MIN_LOG, clip_max=CLIP_MAX_LOG):
+    # Compute or store a value in `yhat_log` for use later in the notebook.
+    yhat_log = np.asarray(yhat_log).reshape(-1)
+    # Compute or store a value in `yhat_log` for use later in the notebook.
+    yhat_log = np.clip(yhat_log, clip_min, clip_max)
+    # Return the computed value so the caller can use it.
+    return np.expm1(yhat_log)
+
+# Define the function `mape` so this logic can be reused later.
+def mape(y_true, y_pred, eps=1.0):
+    # Compute or store a value in `y_true` for use later in the notebook.
+    y_true = np.asarray(y_true).reshape(-1).astype(np.float64)
+    # Compute or store a value in `y_pred` for use later in the notebook.
+    y_pred = np.asarray(y_pred).reshape(-1).astype(np.float64)
+    # Compute or store a value in `denom` for use later in the notebook.
+    denom = np.maximum(np.abs(y_true), eps)
+    # Return the computed value so the caller can use it.
+    return float(np.mean(np.abs((y_true - y_pred) / denom)) * 100.0)
+
+# Define the function `regression_metrics_original` so this logic can be reused later.
+def regression_metrics_original(y_true_orig, y_pred_orig):
+    # Return the computed value so the caller can use it.
+    return {
+        # Execute this line as part of the current analysis step.
+        "r2": float(r2_score(y_true_orig, y_pred_orig)),
+        # Compute or store a value in `"rmse": float(mean_squared_error(y_true_orig, y_pred_orig, squared` for use later in the notebook.
+        "rmse": float(mean_squared_error(y_true_orig, y_pred_orig, squared=False)),
+        # Execute this line as part of the current analysis step.
+        "mae": float(mean_absolute_error(y_true_orig, y_pred_orig)),
+        # Execute this line as part of the current analysis step.
+        "mape": float(mape(y_true_orig, y_pred_orig)),
+    # Execute this line as part of the current analysis step.
+    }
+
+# Define the function `regression_metrics_log` so this logic can be reused later.
+def regression_metrics_log(y_true_log, y_pred_log):
+    # Return the computed value so the caller can use it.
+    return {
+        # Execute this line as part of the current analysis step.
+        "r2_log": float(r2_score(y_true_log, y_pred_log)),
+        # Compute or store a value in `"rmse_log": float(mean_squared_error(y_true_log, y_pred_log, squared` for use later in the notebook.
+        "rmse_log": float(mean_squared_error(y_true_log, y_pred_log, squared=False)),
+        # Execute this line as part of the current analysis step.
+        "mae_log": float(mean_absolute_error(y_true_log, y_pred_log)),
+    # Execute this line as part of the current analysis step.
+    }
+
+# ------------------------------------------------------------
+# 5) Shared NumPy arrays
+# ------------------------------------------------------------
+# Compute or store a value in `X_train_np` for use later in the notebook.
+X_train_np = X_train_s.to_numpy(dtype=np.float32)
+# Compute or store a value in `X_val_np` for use later in the notebook.
+X_val_np   = X_val_s.to_numpy(dtype=np.float32)
+# Compute or store a value in `X_test_np` for use later in the notebook.
+X_test_np  = X_test_s.to_numpy(dtype=np.float32)
+
+# Training target can be log-space, but fitness/reporting remain original-scale.
+# Compute or store a value in `y_train_fit` for use later in the notebook.
+y_train_fit = y_train_log if TRAIN_IN_LOG_SPACE else y_train_orig
+# Compute or store a value in `y_val_fit` for use later in the notebook.
+y_val_fit   = y_val_log if TRAIN_IN_LOG_SPACE else y_val_orig
+# Compute or store a value in `y_test_fit` for use later in the notebook.
+y_test_fit  = y_test_log if TRAIN_IN_LOG_SPACE else y_test_orig
+
+# Compute or store a value in `y_train_fit_np` for use later in the notebook.
+y_train_fit_np = np.asarray(y_train_fit, dtype=np.float32).reshape(-1, 1)
+# Compute or store a value in `y_val_fit_np` for use later in the notebook.
+y_val_fit_np   = np.asarray(y_val_fit, dtype=np.float32).reshape(-1, 1)
+# Compute or store a value in `y_test_fit_np` for use later in the notebook.
+y_test_fit_np  = np.asarray(y_test_fit, dtype=np.float32).reshape(-1, 1)
+```
+
+```python
+# ------------------------------------------------------------
+# 7) Prediction helpers
+# ------------------------------------------------------------
+# Define the function `model_predict_fit_space` so this logic can be reused later.
+def model_predict_fit_space(model, X_np, batch_size=EVAL_BATCH_SIZE):
+    # Generate predictions from the current model using the provided inputs.
+    preds = model.predict(np.asarray(X_np, dtype=np.float32), batch_size=batch_size, verbose=0).reshape(-1)
+    # Conditional check: run this block only when TRAIN_IN_LOG_SPACE is true.
+    if TRAIN_IN_LOG_SPACE:
+        # Compute or store a value in `preds` for use later in the notebook.
+        preds = np.clip(preds, CLIP_MIN_LOG, CLIP_MAX_LOG)
+    # Return the computed value so the caller can use it.
+    return preds
+
+# Define the function `fit_to_original_scale` so this logic can be reused later.
+def fit_to_original_scale(pred_fit):
+    # Conditional check: run this block only when TRAIN_IN_LOG_SPACE is true.
+    if TRAIN_IN_LOG_SPACE:
+        # Return the computed value so the caller can use it.
+        return safe_expm1(pred_fit)
+    # Return the computed value so the caller can use it.
+    return np.maximum(pred_fit, 0.0)
+
+# Define the function `model_predict_original` so this logic can be reused later.
+def model_predict_original(model, X_np):
+    # Compute or store a value in `pred_fit` for use later in the notebook.
+    pred_fit = model_predict_fit_space(model, X_np)
+    # Return the computed value so the caller can use it.
+    return fit_to_original_scale(pred_fit)
+```
+
+---
+
+## 🧬 Search Space & Individual Encoding
+
+This section collects the notebook material that defines what one EA candidate contains and how a candidate is sampled, keyed, and turned into a TensorFlow/Keras neural network.
+
+#### Figure 2: Search Space — What One Candidate Contains
+
+Each candidate (also called an **individual** or **chromosome**) represents one possible set of hyperparameter settings for the neural network.
+
+A **chromosome** is simply a list of choices that define how the model is built and trained.
+
+---
+
+##### What a candidate contains
+
+Each candidate includes the following hyperparameters:
+
+- **Learning rate** — how fast the model learns  
+- **Dropout** — how much randomness is added to prevent overfitting  
+- **Layers** — the size and structure of the neural network  
+- **Weight decay** — a penalty that helps prevent overly large weights  
+- **Batch size** — how many samples are processed at once during training  
+
+---
+
+##### Example candidate
+
+One candidate might look like:
+- learning_rate = 0.001
+- dropout = 0.10
+- layers = (256, 128)
+- weight_decay = 1e-5
+- batch_size = 4096
+
+---
+
+##### Why this matters
+
+- Each candidate is one possible “solution” the EA can test  
+- The EA evolves these candidates over generations to find better settings  
+- This defines the **search space** the algorithm explores
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Import matplotlib.pyplot as plt so this cell can use that library.
+import matplotlib.pyplot as plt
+# Import matplotlib.patches as mpatches so this cell can use that library.
+import matplotlib.patches as mpatches
+
+# Compute or store a value in `fig, ax` for use later in the notebook.
+fig, ax = plt.subplots(figsize=(12, 4))
+# Create or update a visual output so the result is easier to inspect.
+ax.set_xlim(0, 12)
+# Create or update a visual output so the result is easier to inspect.
+ax.set_ylim(0, 4)
+# Create or update a visual output so the result is easier to inspect.
+ax.axis('off')
+# Create or update a visual output so the result is easier to inspect.
+fig.patch.set_facecolor('white')
+
+# Compute or store a value in `genes` for use later in the notebook.
+genes = [
+    # Execute this line as part of the current analysis step.
+    ("Learning\nRate", "0.0001–0.01", "#4C72B0"),
+    # Execute this line as part of the current analysis step.
+    ("Dropout", "0.05–0.30", "#55A868"),
+    # Execute this line as part of the current analysis step.
+    ("Layers", "[128,64] [256,128]\n[512,256]", "#C44E52"),
+    # Execute this line as part of the current analysis step.
+    ("Weight\nDecay", "1e-6 – 1e-3", "#8172B2"),
+    # Execute this line as part of the current analysis step.
+    ("Batch\nSize", "4096 / 8192", "#CCB974"),
+# Execute this line as part of the current analysis step.
+]
+
+# Create or update a visual output so the result is easier to inspect.
+ax.text(6, 3.6, "Figure 2: One EA Candidate (Chromosome)", ha='center', va='center',
+        # Compute or store a value in `fontsize` for use later in the notebook.
+        fontsize=13, fontweight='bold')
+
+# Loop over i, (name, rng, color) in enumerate(genes) so the same operations are applied repeatedly.
+for i, (name, rng, color) in enumerate(genes):
+    # Compute or store a value in `x` for use later in the notebook.
+    x = 1.2 + i * 2.1
+    # Compute or store a value in `rect` for use later in the notebook.
+    rect = mpatches.FancyBboxPatch((x - 0.9, 1.3), 1.8, 1.8,
+                                    # Compute or store a value in `boxstyle` for use later in the notebook.
+                                    boxstyle="round,pad=0.1",
+                                    # Compute or store a value in `facecolor` for use later in the notebook.
+                                    facecolor=color, edgecolor='white', linewidth=2, alpha=0.85)
+    # Create or update a visual output so the result is easier to inspect.
+    ax.add_patch(rect)
+    # Create or update a visual output so the result is easier to inspect.
+    ax.text(x, 2.5, name, ha='center', va='center', fontsize=10, fontweight='bold', color='white')
+    # Create or update a visual output so the result is easier to inspect.
+    ax.text(x, 1.8, rng, ha='center', va='center', fontsize=8, color='white', style='italic')
+
+    # Gene label
+    # Create or update a visual output so the result is easier to inspect.
+    ax.text(x, 0.9, f"Gene {i+1}", ha='center', va='center', fontsize=9, color='#555555')
+
+# Create or update a visual output so the result is easier to inspect.
+plt.tight_layout()
+# Compute or store a value in `fig2_path` for use later in the notebook.
+fig2_path = ARTIFACTS_DIR / "plots" / "fig2_chromosome.png"
+# Create or update a visual output so the result is easier to inspect.
+plt.savefig(fig2_path, bbox_inches='tight', dpi=150)
+# Create or update a visual output so the result is easier to inspect.
+plt.show()
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"Saved: {fig2_path.resolve()}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Caption: Each candidate is defined by 5 genes. The GA changes these values through crossover and mutation to find the best combination.")
+```
+
+### Main EA Cell — Search Space, Individual Creation, and Model Construction
+
+```python
+# ------------------------------------------------------------
+# 6) Model / individual encoding
+# ------------------------------------------------------------
+# Compute or store a value in `SEARCH_SPACE` for use later in the notebook.
 SEARCH_SPACE = {
-   "learning_rate": (1e-4, 1e-2),
-   "dropout": (0.05, 0.30),
-   "layers": [(128,64), (256,128), (512,256)],
-   "weight_decay": (1e-6, 1e-3),
+    # Execute this line as part of the current analysis step.
+    "learning_rate": (1e-4, 1e-2),
+    # Execute this line as part of the current analysis step.
+    "dropout": (0.05, 0.30),
+    # Execute this line as part of the current analysis step.
+    "layers": [(128, 64), (256, 128), (512, 256)],
+    # Execute this line as part of the current analysis step.
+    "weight_decay": (1e-6, 1e-3),
+    # Execute this line as part of the current analysis step.
+    "batch_size": [4096, 8192] if USE_GPU else [1024, 2048],
+# Execute this line as part of the current analysis step.
 }
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\nEA compute budget:")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Population size :", POPULATION_SIZE)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Generations     :", GENERATIONS)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Theoretical eval:", TOTAL_EVALUATIONS)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Mutation rate   :", MUTATION_RATE)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Crossover rate  :", CROSSOVER_RATE)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Elite count     :", ELITE_COUNT)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Epochs/candidate:", EPOCHS_PER_CANDIDATE)
+
+# Define the function `sample_log_uniform` so this logic can be reused later.
+def sample_log_uniform(low, high, rng):
+    # Return the computed value so the caller can use it.
+    return float(np.exp(rng.uniform(np.log(low), np.log(high))))
+
+# Define the function `create_individual` so this logic can be reused later.
+def create_individual(rng=None):
+    # Compute or store a value in `rng` for use later in the notebook.
+    rng = np.random.default_rng(SEED) if rng is None else rng
+    # Return the computed value so the caller can use it.
+    return {
+        # Compute or store a value in `"learning_rate": sample_log_uniform(*SEARCH_SPACE["learning_rate"], rng` for use later in the notebook.
+        "learning_rate": sample_log_uniform(*SEARCH_SPACE["learning_rate"], rng=rng),
+        # Execute this line as part of the current analysis step.
+        "dropout": float(rng.uniform(*SEARCH_SPACE["dropout"])),
+        # Execute this line as part of the current analysis step.
+        "layers": tuple(SEARCH_SPACE["layers"][int(rng.integers(0, len(SEARCH_SPACE["layers"])))]),
+        # Compute or store a value in `"weight_decay": sample_log_uniform(*SEARCH_SPACE["weight_decay"], rng` for use later in the notebook.
+        "weight_decay": sample_log_uniform(*SEARCH_SPACE["weight_decay"], rng=rng),
+        # Execute this line as part of the current analysis step.
+        "batch_size": int(SEARCH_SPACE["batch_size"][int(rng.integers(0, len(SEARCH_SPACE["batch_size"])))]),
+    # Execute this line as part of the current analysis step.
+    }
+
+# Define the function `individual_key` so this logic can be reused later.
+def individual_key(individual):
+    # Return the computed value so the caller can use it.
+    return (
+        # Execute this line as part of the current analysis step.
+        round(float(individual["learning_rate"]), 10),
+        # Execute this line as part of the current analysis step.
+        round(float(individual["dropout"]), 6),
+        # Execute this line as part of the current analysis step.
+        tuple(individual["layers"]),
+        # Execute this line as part of the current analysis step.
+        round(float(individual["weight_decay"]), 10),
+        # Execute this line as part of the current analysis step.
+        int(individual["batch_size"]),
+    # Execute this line as part of the current analysis step.
+    )
+
+# Define the function `stable_individual_id` so this logic can be reused later.
+def stable_individual_id(individual):
+    # Compute or store a value in `payload` for use later in the notebook.
+    payload = json.dumps(
+        # Execute this line as part of the current analysis step.
+        {
+            # Execute this line as part of the current analysis step.
+            "learning_rate": float(individual["learning_rate"]),
+            # Execute this line as part of the current analysis step.
+            "dropout": float(individual["dropout"]),
+            # Execute this line as part of the current analysis step.
+            "layers": list(individual["layers"]),
+            # Execute this line as part of the current analysis step.
+            "weight_decay": float(individual["weight_decay"]),
+            # Execute this line as part of the current analysis step.
+            "batch_size": int(individual["batch_size"]),
+        # Execute this line as part of the current analysis step.
+        },
+        # Compute or store a value in `sort_keys` for use later in the notebook.
+        sort_keys=True,
+    # Execute this line as part of the current analysis step.
+    )
+    # Return the computed value so the caller can use it.
+    return hashlib.md5(payload.encode("utf-8")).hexdigest()[:12]
+
+# Define the function `build_model_from_individual` so this logic can be reused later.
+def build_model_from_individual(individual, in_dim):
+    # Compute or store a value in `reg` for use later in the notebook.
+    reg = regularizers.l2(float(individual["weight_decay"])) if float(individual["weight_decay"]) > 0 else None
+    # Compute or store a value in `model` for use later in the notebook.
+    model = Sequential(name="ea_candidate_model")
+    # Compute or store a value in `model.add(Input(shape` for use later in the notebook.
+    model.add(Input(shape=(in_dim,)))
+
+    # Loop over h in individual["layers"] so the same operations are applied repeatedly.
+    for h in individual["layers"]:
+        # Compute or store a value in `model.add(Dense(int(h), activation` for use later in the notebook.
+        model.add(Dense(int(h), activation="relu", kernel_regularizer=reg))
+        # Execute this line as part of the current analysis step.
+        model.add(Dropout(float(individual["dropout"])))
+
+    # Execute this line as part of the current analysis step.
+    model.add(Dense(1))
+    # Return the computed value so the caller can use it.
+    return model
 ```
 
-## 📊 Types of Search Variables
+---
 
-We use two types of variables:
+## ⚙️ Evolutionary Algorithm Design
 
-### 🔢 Continuous Variables
-- Learning rate  
-- Dropout  
-- Weight decay  
+The notebook’s design logic combines a candidate-training routine, GA operators, and an authoritative cached fitness function. This is the part of Phase 2 that specifies *how* selection, crossover, mutation, elitism, and candidate scoring are actually implemented.
 
-These can take **any value within a range**.
+---
+### Step 2 — Evolutionary Algorithm Optimization
+
+#### Figure 1: EA Workflow Diagram
+
+This diagram shows the full pipeline of how our model is trained and optimized using the Evolutionary Algorithm.
 
 ---
 
-### 🔘 Discrete Variables
-- Layer sizes  
+##### How the process works
 
-These must be chosen from a **fixed list of options**.
+1. **Load and prepare data**  
+   The dataset is cleaned, features are created, and the data is split into train, validation, and test sets.
+
+2. **Train a model (candidate)**  
+   Each candidate represents a set of hyperparameters for the neural network.  
+   The model is trained using the **training set only**.
+
+3. **Evaluate fitness (validation set)**  
+   The model is evaluated using the **validation set** to compute its fitness (R² score).  
+   This score tells us how good the candidate is.
+
+4. **Evolutionary Algorithm loop**  
+   The EA repeats the following steps for multiple generations:
+   - Select the best candidates  
+   - Combine them (crossover)  
+   - Make small changes (mutation)  
+   - Create a new population  
+
+5. **Track progress (convergence)**  
+   We record how performance improves over generations.
+
+6. **Final evaluation (test set)**  
+   After the EA finishes, the best model is evaluated **once** on the test set to get the final, unbiased result.
 
 ---
 
-## 🧬 What Is an “Individual”?
+##### Why this matters
 
-An **individual** is one complete set of model settings.
-
-Example:
+- Ensures **fair evaluation** (test set used only once)  
+- Shows how the EA improves the model step by step  
+- Helps us understand where time and computation are spent
 
 ```python
-individual = {
-   "learning_rate": 0.001,
-   "dropout": 0.10,
-   "layers": (256,128),
-   "weight_decay": 1e-5
-}
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Import matplotlib.pyplot as plt so this cell can use that library.
+import matplotlib.pyplot as plt
+# Import matplotlib.patches as mpatches so this cell can use that library.
+import matplotlib.patches as mpatches
+
+# Compute or store a value in `fig, ax` for use later in the notebook.
+fig, ax = plt.subplots(figsize=(14, 3.5))
+# Create or update a visual output so the result is easier to inspect.
+ax.set_xlim(0, 14)
+# Create or update a visual output so the result is easier to inspect.
+ax.set_ylim(0, 3)
+# Create or update a visual output so the result is easier to inspect.
+ax.axis('off')
+# Create or update a visual output so the result is easier to inspect.
+fig.patch.set_facecolor('white')
+
+# Compute or store a value in `steps` for use later in the notebook.
+steps = [
+    # Execute this line as part of the current analysis step.
+    ("Load\nData", "#4C72B0"),
+    # Execute this line as part of the current analysis step.
+    ("Build\nFeatures", "#55A868"),
+    # Execute this line as part of the current analysis step.
+    ("Split\n70/15/15", "#C44E52"),
+    # Execute this line as part of the current analysis step.
+    ("GA Loop:\nEvolve", "#8172B2"),
+    # Execute this line as part of the current analysis step.
+    ("Select\nBest", "#CCB974"),
+    # Execute this line as part of the current analysis step.
+    ("Test\nOnce", "#64B5CD"),
+# Execute this line as part of the current analysis step.
+]
+
+# Loop: iterates over a collection or range
+# Loop over i, (label, color) in enumerate(steps) so the same operations are applied repeatedly.
+for i, (label, color) in enumerate(steps):
+    # Compute or store a value in `x` for use later in the notebook.
+    x = 1.2 + i * 2.1
+    # Compute or store a value in `rect` for use later in the notebook.
+    rect = mpatches.FancyBboxPatch((x - 0.8, 0.7), 1.6, 1.6,
+                                    # Compute or store a value in `boxstyle` for use later in the notebook.
+                                    boxstyle="round,pad=0.15",
+                                    # Compute or store a value in `facecolor` for use later in the notebook.
+                                    facecolor=color, edgecolor='white', linewidth=2, alpha=0.85)
+    # Create or update a visual output so the result is easier to inspect.
+    ax.add_patch(rect)
+    # Create or update a visual output so the result is easier to inspect.
+    ax.text(x, 1.5, label, ha='center', va='center', fontsize=11, fontweight='bold', color='white')
+    # Conditional check: run this block only when i < len(steps) - 1 is true.
+    if i < len(steps) - 1:
+        # Create or update a visual output so the result is easier to inspect.
+        ax.annotate('', xy=(x + 1.1, 1.5), xytext=(x + 0.9, 1.5),
+                     # Compute or store a value in `arrowprops` for use later in the notebook.
+                     arrowprops=dict(arrowstyle='->', color='#333333', lw=2.5))
+
+# Create or update a visual output so the result is easier to inspect.
+ax.set_title("Figure 1: EA Optimization Workflow — From Data to Final Test",
+             # Compute or store a value in `fontsize` for use later in the notebook.
+             fontsize=13, fontweight='bold', pad=15)
+
+# Create or update a visual output so the result is easier to inspect.
+plt.tight_layout()
+# Compute or store a value in `fig1_path` for use later in the notebook.
+fig1_path = ARTIFACTS_DIR / "plots" / "fig1_ea_workflow.png"
+# Create or update a visual output so the result is easier to inspect.
+plt.savefig(fig1_path, bbox_inches='tight', dpi=150)
+# Create or update a visual output so the result is easier to inspect.
+plt.show()
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"Saved: {fig1_path.resolve()}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Caption: This shows the six main steps. The GA loop (purple) is where evolution happens. The test step (blue) happens only once at the end.")
 ```
 
-This represents one neural network configuration.
+#### Main EA Optimization Cell
+
+> **What this does:** This is the core of the notebook. It defines the neural network, the fitness function, the GA operators (selection, crossover, mutation), and runs the full evolutionary search.  
+> **Why it matters:** This is where all optimization happens. Each candidate is trained on the training set, evaluated on the validation set, and improved over generations.  
+> **What it saves:** generation logs (CSV), convergence plots (PNG), best model checkpoint (`.keras`), final metrics (CSV), and an environment snapshot (JSON).
 
 ---
 
-## 🧩 How Individuals Are Used
+##### How the GA works step by step
 
-Each individual is:
-
-- Converted into a neural network  
-- Trained on the training data  
-- Evaluated using validation R² (fitness)  
-
-The EA compares individuals and keeps the best ones.
-
----
-
-## 🔁 How New Individuals Are Created
-
-The EA generates new individuals using:
-
-### 🧬 Crossover
-- Combines parts of two parent individuals  
-- Example: take learning rate from one, layers from another  
-
-### 🎲 Mutation
-- Randomly changes part of an individual  
-- Example: slightly increase dropout  
+1. **Create** a random population of 15 candidates  
+2. **Train** each candidate’s neural network using the **training set only**  
+3. **Score** each candidate using **validation R² (fitness)**  
+4. **Select** the best candidates as parents  
+5. **Crossover** two parents to create a child (mix their settings)  
+6. **Mutate** some settings randomly (small changes to explore new options)  
+7. **Keep** the top 3 candidates unchanged (elitism)  
+8. **Repeat** for 10 generations (fixed compute budget)  
+9. **Select** the best overall candidate and evaluate it on the **test set exactly once**
 
 ---
 
-## ⚠️ Important Constraints
+##### Key rules
 
-To keep the EA valid and stable:
-
-- All values must stay within defined ranges  
-- Mutations must not break the model structure  
-- Layer choices must remain valid configurations  
+- Fitness is computed using the **validation set only**  
+- The **test set is never used during optimization**  
+- The compute budget (population = 15, generations = 10) is fixed  
 
 ---
 
-## ⚖️ Fairness Requirement
-
-The search space must be:
-
-- Clearly defined and documented  
-- Same across all EA runs  
-- Not changed during optimization  
-
-This ensures:
-
-- Fair comparison  
-- Reproducibility  
-- Controlled experiments  
-
----
-
-## 🧠 Why Search Space Design Matters
-
-A good search space:
-
-- Allows meaningful improvements  
-- Avoids unrealistic model settings  
-- Keeps compute cost reasonable  
-
-A bad search space can:
-
-- Waste time  
-- Produce unstable models  
-- Lead to misleading results  
-
----
-
-## 📌 Key Takeaway
-
-The search space defines what the EA is allowed to learn.
-
-The individual encoding defines how each solution is built and tested.
-
-> If these are poorly designed, the EA cannot find good solutions—even if the algorithm itself is correct.
-
----
-
-# ⚙️ Evolutionary Algorithm Design
-
-### 🎯 Objective
-
-In this section, we design the **Evolutionary Algorithm (EA)** that will optimize our neural network from Phase 1.
-
-The goal is to:
-
-> Automatically search for better model settings using a structured, repeatable process.
-
-This replaces manual trial-and-error with a **systematic optimization strategy**.
-
----
-
-### 🧠 What This Section Builds
-
-This section implements the **core EA pipeline**, including:
-
-- Population initialization  
-- Fitness evaluation  
-- Selection of best individuals  
-- Crossover (combining solutions)  
-- Mutation (random changes)  
-- Evolution across generations  
-
-Each part works together to gradually improve model performance.
-
----
-
-## 🧩 Key Components of the EA
-
-### 🧬 1. Population
-
-The **population** is a group of individuals (models).
-
-- Each individual = one neural network configuration  
-- The population contains many different configurations  
-
-Example:
-- 50 or 100 individuals per generation  
-
----
-
-### 🎲 2. Initialization
-
-We start by creating a **random population**:
-
-- Each individual is randomly generated from the search space  
-- This ensures diversity (different starting points)  
-
-This is important because:
-
-> More diversity → better chance of finding good solutions
-
----
-
-### 🧪 3. Fitness Evaluation
-
-Each individual is evaluated using:
-
-- **Training set → train model**  
-- **Validation set → compute R² (fitness)**  
-
-⚠️ Test set is NOT used here  
-
-This step answers:
-
-> “How good is this model?”
-
----
-
-### 🏆 4. Selection
-
-We choose the **best individuals** based on fitness.
-
-- Higher R² = better chance of being selected  
-- Poor-performing individuals are removed  
-
-This step ensures:
-
-> Good solutions are more likely to survive
-
----
-
-### 🧬 5. Crossover (Recombination)
-
-Crossover combines two good individuals to create a new one.
-
-Example:
-- Parent A → learning rate  
-- Parent B → layer structure  
-
-New child = mix of both
-
-This allows:
-
-> Good traits to combine and improve further
-
----
-
-### 🎲 6. Mutation
-
-Mutation randomly changes part of an individual.
-
-Examples:
-- Slightly change learning rate  
-- Increase or decrease dropout  
-
-This helps:
-
-- Explore new possibilities  
-- Avoid getting stuck in local optima  
-
----
-
-### 🏅 7. Elitism (Important)
-
-Elitism means:
-
-- The **best individuals are always kept** for the next generation  
-
-This ensures:
-
-> We never lose the best solution found so far
-
----
-
-### 🔁 8. Generations (Evolution Loop)
-
-The EA runs for multiple generations:
-
-1. Evaluate population  
-2. Select best individuals  
-3. Apply crossover and mutation  
-4. Create new population  
-
-Repeat for a fixed number of generations  
-
-Over time:
-
-> The population improves step by step
-
----
-
-## ⏱️ Fixed Compute Budget (Required)
-
-The EA must follow strict limits:
-
-- Fixed population size  
-- Fixed number of generations  
-- No early stopping  
-
-This ensures:
-
-- Fair comparison across teams  
-- Controlled runtime  
-- Reproducibility  
-
----
-
-## 📊 What We Track During Evolution
-
-To understand EA behavior, we log:
-
-- Best fitness (R²) per generation  
-- Average fitness per generation  
-
-This helps us see:
-
-- If the EA is improving  
-- When it starts to level off (convergence)
-
----
-
-## 🔒 Methodology Rules (Must Follow)
-
-To keep results valid:
-
-- Train only on **training set**  
-- Evaluate fitness only on **validation set**  
-- Test set is used **only once at the end**  
-- Same data split from Phase 1 is reused  
-
-Breaking these rules causes **data leakage**.
-
----
-
-## ♻️ Reproducibility Requirements
-
-The EA must be fully reproducible:
-
-- Fixed random seeds  
-- Same search space  
-- Same population size and generations  
-- Notebook runs end-to-end without changes  
-- Executed on NRP JupyterHub  
-
----
-
-## 🧠 Why EA Design Matters
-
-A well-designed EA:
-
-- Improves model performance  
-- Uses compute efficiently  
-- Produces stable, repeatable results  
-
-A poorly designed EA can:
-
-- Fail to improve performance  
-- Overfit validation data  
-- Waste compute resources  
-
----
-
-## 📌 Key Takeaway
-
-The Evolutionary Algorithm is the **engine of optimization** in Phase 2.
-
-It works by:
-
-- Testing many solutions  
-- Keeping the best ones  
-- Improving them over time  
-
-> If designed correctly, the EA can find better models than manual tuning while staying fair, controlled, and reproducible.
-
----
-
-# 🔁 Evolutionary Optimization Loop
-
-### 🎯 Objective
-
-In this section, we implement the **core loop of the Evolutionary Algorithm (EA)**.
-
-This loop is where the actual learning happens.
-
-The goal is:
-
-> Repeatedly improve the population of models over multiple generations.
-
----
-
-### 🧠 What Is the Optimization Loop? (Simple Explanation)
-
-The optimization loop is a cycle that runs again and again.
-
-Each cycle is called a **generation**.
-
-In every generation, the EA:
-
-1. Tests all models  
-2. Picks the best ones  
-3. Creates new models  
-4. Replaces the old population  
-
-Over time:
-
-> The models get better and better
-
----
-
-## 🔄 Step-by-Step Loop Process
-
-Each generation follows the same steps:
-
----
-
-### 🧪 Step 1: Evaluate Fitness
-
-For every individual in the population:
-
-- Train the model using the **training set**  
-- Compute **validation R² (fitness)**  
-
-This tells us:
-
-> “How good is this model?”
-
----
-
-### 🏆 Step 2: Select the Best Individuals
-
-- Rank individuals based on fitness  
-- Keep the top-performing ones  
-- Remove weaker models  
-
-This ensures:
-
-> Only strong models move forward
-
----
-
-### 🧬 Step 3: Generate New Individuals
-
-Create new individuals using:
-
-#### Crossover
-- Combine two good individuals  
-- Mix their parameters  
-
-#### Mutation
-- Randomly adjust parameters  
-- Introduce new variations  
-
-This helps:
-
-- Explore new solutions  
-- Improve performance  
-
----
-
-### 🏅 Step 4: Apply Elitism
-
-- Keep the **best individuals unchanged**  
-- Carry them directly to the next generation  
-
-This guarantees:
-
-> The best solution is never lost
-
----
-
-### 🔁 Step 5: Form the Next Generation
-
-- Combine:
-  - Elite individuals  
-  - New offspring  
-
-- Replace the old population  
-
-Now the next generation is ready.
-
----
-
-## 🔢 Loop Structure (Conceptual Code)
+##### Key numbers explained
+
+- `EPOCHS_PER_CANDIDATE = 20` → Each candidate trains for up to 20 epochs to better match Team 2's TensorFlow run  
+- `PATIENCE = 3` → Stop early if validation does not improve for 3 steps  
+- `EVAL_BATCH_SIZE = 65536` → Large batch size for efficient prediction (especially on GPU)  
+- `CLIP_MIN_LOG = -2.0`, `CLIP_MAX_LOG = 13.0` → Prevent extreme predictions  
+- `TRAIN_IN_LOG_SPACE = True` → Train on log-transformed targets for stability, then convert back for evaluation
+
+### Main EA Cell — Candidate Evaluation, GA Operators, and Authoritative Fitness
 
 ```python
-for generation in range(GENERATIONS):
 
-    # Step 1: Evaluate fitness
-    evaluate_population()
+# ------------------------------------------------------------
+# 8) Train/evaluate one candidate
+# ------------------------------------------------------------
+# Define the function `evaluate_candidate` so this logic can be reused later.
+def evaluate_candidate(individual, trial_seed, return_model=False):
+    # Start a documentation string that explains the block below.
+    """
+    # Execute this line as part of the current analysis step.
+    Train on TRAIN only.
+    # Execute this line as part of the current analysis step.
+    Select epoch by VALIDATION R² on ORIGINAL scale.
+    # Execute this line as part of the current analysis step.
+    Return both primary metric (val_r2) and secondary metric (val_mape).
+    # Start a documentation string that explains the block below.
+    """
+    # Execute this line as part of the current analysis step.
+    tf.keras.backend.clear_session()
+    # Execute this line as part of the current analysis step.
+    gc.collect()
+    # Execute this line as part of the current analysis step.
+    seed_everything(trial_seed)
 
-    # Step 2: Select best individuals
-    selected = selection(population)
+    # Compute or store a value in `model` for use later in the notebook.
+    model = build_model_from_individual(individual, in_dim=X_train_np.shape[1])
+    # Configure the model's optimizer and loss before training starts.
+    model.compile(
+        # Compute or store a value in `optimizer` for use later in the notebook.
+        optimizer=tf.keras.optimizers.Adam(learning_rate=float(individual["learning_rate"])),
+        # Compute or store a value in `loss` for use later in the notebook.
+        loss=tf.keras.losses.Huber(delta=0.5) if TRAIN_IN_LOG_SPACE else "mse",
+    # Execute this line as part of the current analysis step.
+    )
 
-    # Step 3: Create new individuals
-    offspring = crossover_and_mutate(selected)
+    # Compute or store a value in `best_weights` for use later in the notebook.
+    best_weights = None
+    # Compute or store a value in `best_epoch` for use later in the notebook.
+    best_epoch = 0
+    # Compute or store a value in `best_val_r2` for use later in the notebook.
+    best_val_r2 = -np.inf
+    # Compute or store a value in `best_epoch_metrics` for use later in the notebook.
+    best_epoch_metrics = None
+    # Compute or store a value in `patience_counter` for use later in the notebook.
+    patience_counter = 0
+    # Compute or store a value in `history` for use later in the notebook.
+    history = []
 
-    # Step 4: Apply elitism
-    next_population = keep_best(selected) + offspring
+    # Loop over epoch in range(1, EPOCHS_PER_CANDIDATE + 1) so the same operations are applied repeatedly.
+    for epoch in range(1, EPOCHS_PER_CANDIDATE + 1):
+        # Fit or train the model using the prepared input data.
+        hist = model.fit(
+            # Execute this line as part of the current analysis step.
+            X_train_np,
+            # Execute this line as part of the current analysis step.
+            y_train_fit_np,
+            # Compute or store a value in `epochs` for use later in the notebook.
+            epochs=1,
+            # Compute or store a value in `batch_size` for use later in the notebook.
+            batch_size=int(individual["batch_size"]),
+            # Compute or store a value in `shuffle` for use later in the notebook.
+            shuffle=True,
+            # Compute or store a value in `verbose` for use later in the notebook.
+            verbose=0,
+        # Execute this line as part of the current analysis step.
+        )
+        # Compute or store a value in `train_loss` for use later in the notebook.
+        train_loss = float(hist.history["loss"][0])
 
-    population = next_population
+        # Compute or store a value in `val_pred_fit` for use later in the notebook.
+        val_pred_fit = model_predict_fit_space(model, X_val_np)
+        # Compute or store a value in `val_pred_orig` for use later in the notebook.
+        val_pred_orig = fit_to_original_scale(val_pred_fit)
+
+        # Compute or store a value in `val_metrics_orig` for use later in the notebook.
+        val_metrics_orig = regression_metrics_original(y_val_orig, val_pred_orig)
+        # Compute or store a value in `val_metrics_log` for use later in the notebook.
+        val_metrics_log = regression_metrics_log(y_val_log, val_pred_fit)
+
+        # Compute or store a value in `row` for use later in the notebook.
+        row = {
+            # Execute this line as part of the current analysis step.
+            "epoch": epoch,
+            # Execute this line as part of the current analysis step.
+            "train_loss": train_loss,
+            # Execute this line as part of the current analysis step.
+            **{f"val_{k}": v for k, v in val_metrics_orig.items()},
+            # Execute this line as part of the current analysis step.
+            **{f"val_{k}": v for k, v in val_metrics_log.items()},
+        # Execute this line as part of the current analysis step.
+        }
+        # Execute this line as part of the current analysis step.
+        history.append(row)
+
+        # Conditional check: run this block only when val_metrics_orig["r2"] > best_val_r2 + 1e-6 is true.
+        if val_metrics_orig["r2"] > best_val_r2 + 1e-6:
+            # Compute or store a value in `best_val_r2` for use later in the notebook.
+            best_val_r2 = val_metrics_orig["r2"]
+            # Compute or store a value in `best_epoch` for use later in the notebook.
+            best_epoch = epoch
+            # Compute or store a value in `best_epoch_metrics` for use later in the notebook.
+            best_epoch_metrics = {
+                # Execute this line as part of the current analysis step.
+                **val_metrics_orig,
+                # Execute this line as part of the current analysis step.
+                **val_metrics_log,
+            # Execute this line as part of the current analysis step.
+            }
+            # Compute or store a value in `best_weights` for use later in the notebook.
+            best_weights = model.get_weights()
+            # Compute or store a value in `patience_counter` for use later in the notebook.
+            patience_counter = 0
+        # Else branch: handle the alternate or cleanup path.
+        else:
+            # Compute or store a value in `patience_counter +` for use later in the notebook.
+            patience_counter += 1
+            # Conditional check: run this block only when patience_counter >= PATIENCE is true.
+            if patience_counter >= PATIENCE:
+                # Execute this line as part of the current analysis step.
+                break
+
+    # Conditional check: run this block only when best_weights is None is true.
+    if best_weights is None:
+        # Raise an error here so execution stops when the required condition is not met.
+        raise RuntimeError("No valid state captured during candidate evaluation.")
+
+    # Execute this line as part of the current analysis step.
+    model.set_weights(best_weights)
+
+    # Compute or store a value in `hist_path` for use later in the notebook.
+    hist_path = LOG_DIR / f"candidate_{stable_individual_id(individual)}_{trial_seed}.csv"
+    # Save the generated result to disk so it can be reused later.
+    pd.DataFrame(history).to_csv(hist_path, index=False)
+
+    # Compute or store a value in `result` for use later in the notebook.
+    result = {
+        # Execute this line as part of the current analysis step.
+        "best_epoch": int(best_epoch),
+        # Execute this line as part of the current analysis step.
+        "history_csv": str(hist_path),
+        # Execute this line as part of the current analysis step.
+        "val_r2": float(best_epoch_metrics["r2"]),
+        # Execute this line as part of the current analysis step.
+        "val_rmse": float(best_epoch_metrics["rmse"]),
+        # Execute this line as part of the current analysis step.
+        "val_mae": float(best_epoch_metrics["mae"]),
+        # Execute this line as part of the current analysis step.
+        "val_mape": float(best_epoch_metrics["mape"]),
+        # Execute this line as part of the current analysis step.
+        "val_r2_log": float(best_epoch_metrics["r2_log"]),
+        # Execute this line as part of the current analysis step.
+        "val_rmse_log": float(best_epoch_metrics["rmse_log"]),
+        # Execute this line as part of the current analysis step.
+        "val_mae_log": float(best_epoch_metrics["mae_log"]),
+    # Execute this line as part of the current analysis step.
+    }
+    # Conditional check: run this block only when return_model is true.
+    if return_model:
+        # Compute or store a value in `result["model"]` for use later in the notebook.
+        result["model"] = model
+    # Else branch: handle the alternate or cleanup path.
+    else:
+        # Delete the temporary object to free memory before continuing.
+        del model
+        # Execute this line as part of the current analysis step.
+        gc.collect()
+    # Return the computed value so the caller can use it.
+    return result
+
+# ------------------------------------------------------------
+# 9) GA operators
+# ------------------------------------------------------------
+# Define the function `initialize_population` so this logic can be reused later.
+def initialize_population(size, seed=SEED):
+    # Compute or store a value in `rng` for use later in the notebook.
+    rng = np.random.default_rng(seed)
+    # Return the computed value so the caller can use it.
+    return [create_individual(rng) for _ in range(size)]
+
+# Define the function `tournament_selection` so this logic can be reused later.
+def tournament_selection(population, metrics_list, k=3, seed=None):
+    # Compute or store a value in `rng` for use later in the notebook.
+    rng = np.random.default_rng(seed)
+    # Compute or store a value in `idxs` for use later in the notebook.
+    idxs = rng.choice(len(population), size=k, replace=False)
+    # Compute or store a value in `best_idx` for use later in the notebook.
+    best_idx = max(idxs, key=lambda i: metrics_list[i]["val_r2"])
+    # Return the computed value so the caller can use it.
+    return copy.deepcopy(population[best_idx])
+
+# Define the function `crossover` so this logic can be reused later.
+def crossover(parent1, parent2, seed=None):
+    # Compute or store a value in `rng` for use later in the notebook.
+    rng = np.random.default_rng(seed)
+    # Compute or store a value in `child` for use later in the notebook.
+    child = {}
+    # Loop over key in parent1.keys() so the same operations are applied repeatedly.
+    for key in parent1.keys():
+        # Compute or store a value in `child[key]` for use later in the notebook.
+        child[key] = copy.deepcopy(parent1[key] if rng.random() < 0.5 else parent2[key])
+    # Return the computed value so the caller can use it.
+    return child
+
+# Define the function `mutate` so this logic can be reused later.
+def mutate(individual, mutation_rate=MUTATION_RATE, seed=None):
+    # Compute or store a value in `rng` for use later in the notebook.
+    rng = np.random.default_rng(seed)
+    # Compute or store a value in `child` for use later in the notebook.
+    child = copy.deepcopy(individual)
+
+    # Conditional check: run this block only when rng.random() < mutation_rate is true.
+    if rng.random() < mutation_rate:
+        # Compute or store a value in `child["learning_rate"]` for use later in the notebook.
+        child["learning_rate"] = sample_log_uniform(*SEARCH_SPACE["learning_rate"], rng=rng)
+    # Conditional check: run this block only when rng.random() < mutation_rate is true.
+    if rng.random() < mutation_rate:
+        # Compute or store a value in `child["dropout"]` for use later in the notebook.
+        child["dropout"] = float(rng.uniform(*SEARCH_SPACE["dropout"]))
+    # Conditional check: run this block only when rng.random() < mutation_rate is true.
+    if rng.random() < mutation_rate:
+        # Compute or store a value in `child["layers"]` for use later in the notebook.
+        child["layers"] = tuple(SEARCH_SPACE["layers"][int(rng.integers(0, len(SEARCH_SPACE["layers"])))])
+    # Conditional check: run this block only when rng.random() < mutation_rate is true.
+    if rng.random() < mutation_rate:
+        # Compute or store a value in `child["weight_decay"]` for use later in the notebook.
+        child["weight_decay"] = sample_log_uniform(*SEARCH_SPACE["weight_decay"], rng=rng)
+    # Conditional check: run this block only when rng.random() < mutation_rate is true.
+    if rng.random() < mutation_rate:
+        # Compute or store a value in `child["batch_size"]` for use later in the notebook.
+        child["batch_size"] = int(SEARCH_SPACE["batch_size"][int(rng.integers(0, len(SEARCH_SPACE["batch_size"])))])
+
+    # Return the computed value so the caller can use it.
+    return child
+
+# ------------------------------------------------------------
+# 10) Fitness cache + fitness function
+# ------------------------------------------------------------
+# Compute or store a value in `fitness_cache` for use later in the notebook.
+fitness_cache = {}
+# Compute or store a value in `fitness_calls` for use later in the notebook.
+fitness_calls = 0
+
+# Define the function `fitness` so this logic can be reused later.
+def fitness(individual, eval_id):
+    # Start a documentation string that explains the block below.
+    """
+    # Execute this line as part of the current analysis step.
+    Authoritative EA fitness.
+    # Execute this line as part of the current analysis step.
+    Returns PRIMARY metric only: validation R² on ORIGINAL scale.
+    # Execute this line as part of the current analysis step.
+    Secondary metric (validation MAPE) is also computed and cached.
+    # Start a documentation string that explains the block below.
+    """
+    # Execute this line as part of the current analysis step.
+    global fitness_calls
+
+    # Compute or store a value in `key` for use later in the notebook.
+    key = individual_key(individual)
+    # Conditional check: run this block only when key not in fitness_cache is true.
+    if key not in fitness_cache:
+        # Compute or store a value in `fitness_calls +` for use later in the notebook.
+        fitness_calls += 1
+        # Compute or store a value in `result` for use later in the notebook.
+        result = evaluate_candidate(individual, trial_seed=SEED + eval_id, return_model=False)
+        # Compute or store a value in `fitness_cache[key]` for use later in the notebook.
+        fitness_cache[key] = {
+            # Execute this line as part of the current analysis step.
+            "val_r2": result["val_r2"],
+            # Execute this line as part of the current analysis step.
+            "val_mape": result["val_mape"],
+            # Execute this line as part of the current analysis step.
+            "best_epoch": result["best_epoch"],
+            # Execute this line as part of the current analysis step.
+            "val_rmse": result["val_rmse"],
+            # Execute this line as part of the current analysis step.
+            "val_mae": result["val_mae"],
+            # Execute this line as part of the current analysis step.
+            "val_r2_log": result["val_r2_log"],
+            # Execute this line as part of the current analysis step.
+            "val_rmse_log": result["val_rmse_log"],
+            # Execute this line as part of the current analysis step.
+            "val_mae_log": result["val_mae_log"],
+            # Execute this line as part of the current analysis step.
+            "history_csv": result["history_csv"],
+        # Execute this line as part of the current analysis step.
+        }
+
+    # Return the computed value so the caller can use it.
+    return fitness_cache[key]["val_r2"]
+
+# Define the function `get_cached_metrics` so this logic can be reused later.
+def get_cached_metrics(individual):
+    # Compute or store a value in `key` for use later in the notebook.
+    key = individual_key(individual)
+    # Conditional check: run this block only when key not in fitness_cache is true.
+    if key not in fitness_cache:
+        # Raise an error here so execution stops when the required condition is not met.
+        raise ValueError("Individual not found in fitness_cache")
+    # Return the computed value so the caller can use it.
+    return fitness_cache[key]
 ```
 
 ---
 
-## ⏱️ Fixed Number of Generations (Required)
+## 🔁 Evolutionary Optimization Loop
 
-The loop runs for a fixed number of generations.
+The code below is the notebook’s actual optimization loop: initialize the population, evaluate each candidate, log generation statistics, keep elites, create offspring, and continue for the fixed number of generations.
 
-Example:
-- 20 generations  
-- 50 generations  
+### Main EA Cell — Smoke Test and Main GA Loop
 
-⚠️ Important rules:
-- No early stopping  
-- No changing the number during execution  
+```python
 
-This ensures fairness and reproducibility.
+# ------------------------------------------------------------
+# 11) Smoke test
+# ------------------------------------------------------------
+# Compute or store a value in `_smoke_individual` for use later in the notebook.
+_smoke_individual = create_individual(np.random.default_rng(SEED))
+# Compute or store a value in `_` for use later in the notebook.
+_ = fitness(_smoke_individual, eval_id=1)
+# Compute or store a value in `_smoke_metrics` for use later in the notebook.
+_smoke_metrics = get_cached_metrics(_smoke_individual)
 
----
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\nSmoke test candidate:")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(_smoke_individual)
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"Validation R²   : {_smoke_metrics['val_r2']:.6f}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"Validation MAPE : {_smoke_metrics['val_mape']:.4f}%")
 
-## 📊 What We Track During the Loop
+# ------------------------------------------------------------
+# 12) Main GA loop
+# ------------------------------------------------------------
+# Execute this line as part of the current analysis step.
+seed_everything(SEED)
+# Compute or store a value in `generation_logs` for use later in the notebook.
+generation_logs = []   # reset in case cell is rerun
+# Compute or store a value in `ga_start` for use later in the notebook.
+ga_start = time.time()
 
-For each generation, we record:
+# Compute or store a value in `population` for use later in the notebook.
+population = initialize_population(POPULATION_SIZE, seed=SEED)
+# Compute or store a value in `best_individual` for use later in the notebook.
+best_individual = None
+# Compute or store a value in `best_metrics` for use later in the notebook.
+best_metrics = None
+# Compute or store a value in `eval_counter` for use later in the notebook.
+eval_counter = 1  # deterministic per-fitness call seeding offset
 
-- Best validation R²  
-- Average validation R²  
+# Loop over g in range(1, GENERATIONS + 1) so the same operations are applied repeatedly.
+for g in range(1, GENERATIONS + 1):
+    # Compute or store a value in `population_metrics` for use later in the notebook.
+    population_metrics = []
+    # Loop over ind in population so the same operations are applied repeatedly.
+    for ind in population:
+        # Compute or store a value in `_` for use later in the notebook.
+        _ = fitness(ind, eval_id=eval_counter)
+        # Compute or store a value in `metrics` for use later in the notebook.
+        metrics = get_cached_metrics(ind)
+        # Execute this line as part of the current analysis step.
+        population_metrics.append(metrics)
+        # Compute or store a value in `eval_counter +` for use later in the notebook.
+        eval_counter += 1
 
-This allows us to:
+    # Compute or store a value in `gen_row` for use later in the notebook.
+    gen_row = log_generation_stats(generation=g, population_metrics=population_metrics)
 
-- Plot performance over time  
-- See if the EA is improving  
-- Detect when improvement slows down  
+    # Compute or store a value in `best_idx` for use later in the notebook.
+    best_idx = int(np.argmax([m["val_r2"] for m in population_metrics]))
+    # Compute or store a value in `current_best_ind` for use later in the notebook.
+    current_best_ind = population[best_idx]
+    # Compute or store a value in `current_best_metrics` for use later in the notebook.
+    current_best_metrics = population_metrics[best_idx]
 
----
+    # Conditional check: run this block only when (best_metrics is None) or (current_best_metrics["val_r2"] > best_metrics["val_r2"]) is true.
+    if (best_metrics is None) or (current_best_metrics["val_r2"] > best_metrics["val_r2"]):
+        # Compute or store a value in `best_individual` for use later in the notebook.
+        best_individual = copy.deepcopy(current_best_ind)
+        # Compute or store a value in `best_metrics` for use later in the notebook.
+        best_metrics = dict(current_best_metrics)
 
-## 📈 What “Good” Behavior Looks Like
+    # Print a message or result so the notebook shows useful runtime feedback.
+    print(
+        # Execute this line as part of the current analysis step.
+        f"Generation {g:02d} | "
+        # Compute or store a value in `f"best_val_R2` for use later in the notebook.
+        f"best_val_R2={gen_row['best_val_r2']:.6f} | "
+        # Compute or store a value in `f"mean_val_R2` for use later in the notebook.
+        f"mean_val_R2={gen_row['mean_val_r2']:.6f} | "
+        # Compute or store a value in `f"best_val_MAPE` for use later in the notebook.
+        f"best_val_MAPE={gen_row['best_val_mape']:.4f}% | "
+        # Compute or store a value in `f"mean_val_MAPE` for use later in the notebook.
+        f"mean_val_MAPE={gen_row['mean_val_mape']:.4f}%"
+    # Execute this line as part of the current analysis step.
+    )
 
-A well-functioning EA should show:
+    # Compute or store a value in `ranked` for use later in the notebook.
+    ranked = np.argsort([-m["val_r2"] for m in population_metrics])  # descending by val_r2
+    # Compute or store a value in `next_population` for use later in the notebook.
+    next_population = [copy.deepcopy(population[i]) for i in ranked[:ELITE_COUNT]]
 
-- Increasing best fitness over generations  
-- Improving average fitness  
-- Stable convergence at the end  
+    # Loop while len(next_population) < POPULATION_SIZE remains true.
+    while len(next_population) < POPULATION_SIZE:
+        # Compute or store a value in `p1` for use later in the notebook.
+        p1 = tournament_selection(population, population_metrics, k=3, seed=SEED + g * 100 + len(next_population))
+        # Compute or store a value in `p2` for use later in the notebook.
+        p2 = tournament_selection(population, population_metrics, k=3, seed=SEED + g * 1000 + len(next_population))
 
----
+        # Conditional check: run this block only when np.random.rand() < CROSSOVER_RATE is true.
+        if np.random.rand() < CROSSOVER_RATE:
+            # Compute or store a value in `child` for use later in the notebook.
+            child = crossover(p1, p2, seed=SEED + g * 10 + len(next_population))
+        # Else branch: handle the alternate or cleanup path.
+        else:
+            # Compute or store a value in `child` for use later in the notebook.
+            child = copy.deepcopy(p1)
 
-## ⚠️ Common Mistakes to Avoid
+        # Compute or store a value in `child` for use later in the notebook.
+        child = mutate(child, mutation_rate=MUTATION_RATE, seed=SEED + g * 10000 + len(next_population))
+        # Execute this line as part of the current analysis step.
+        next_population.append(child)
 
-### ❌ Using the Test Set in the Loop
-- This causes data leakage  
-- Results become invalid  
-
-### ❌ Changing Settings Mid-Run
-- Breaks reproducibility  
-- Makes results unfair  
-
-### ❌ Not Tracking Fitness
-- No way to prove improvement  
-
----
-
-## 🔒 Methodology Rules (Strict)
-
-During the loop:
-
-- Train → training set only  
-- Evaluate → validation set only  
-- Test set → never used here  
-
-These rules must always be followed.
-
----
-
-## ♻️ Reproducibility Requirements
-
-To ensure consistent results:
-
-- Use fixed random seeds  
-- Keep population size constant  
-- Keep generation count constant  
-- Run entire loop without manual changes  
-
----
-
-## 🧠 Why This Loop Matters
-
-This loop is the heart of the EA.
-
-It is where:
-
-- Models compete  
-- Weak solutions are removed  
-- Strong solutions evolve  
-
----
-
-## 📌 Key Takeaway
-
-The evolutionary optimization loop is a repeating improvement process.
-
-Each generation builds on the previous one.
-
-> If implemented correctly, the loop will steadily produce better models while staying fair, controlled, and reproducible.
-
----
-
-# 📈 Convergence Tracking & Compute Budget
-
-### 🎯 Objective
-
-In this section, we track how the Evolutionary Algorithm (EA) improves over time and measure how much compute it uses.
-
-The goals are:
-
-- Show that the EA is actually learning (convergence)  
-- Track how expensive the optimization is (compute cost)  
-
----
-
-## 🧠 What Is “Convergence”? (Simple Explanation)
-
-Convergence means:
-
-> The EA is no longer improving much and has reached its best solution.
-
-At the beginning:
-- Models improve quickly  
-
-Later:
-- Improvements become smaller  
-
-Eventually:
-- Performance stabilizes  
-
-This is called **convergence**.
+    # Compute or store a value in `population` for use later in the notebook.
+    population = next_population[:POPULATION_SIZE]
+```
 
 ---
 
-## 📊 What We Track for Convergence
+## 📈 Convergence Tracking & Compute Budget
 
-For each generation, we record:
+This section gathers the notebook material that defines the fixed GA budget, logs best and mean validation performance by generation, saves convergence artifacts, and prints the final compute summary.
 
-- **Best Validation R²** → the best model in that generation  
-- **Average Validation R²** → the average performance of all models  
+---
+### Step 1.3 — GA Compute Budget
+
+> **What this section does:** Defines the fixed "budget" for how much work the Genetic Algorithm is allowed to do.  
+> **Why it matters:** A fixed budget ensures the experiment is fair, reproducible, and comparable across runs.
+
+##### Updated fixed budget for the TensorFlow/Keras migration
+- **Population:** 15 candidates per generation  
+- **Generations:** 10  
+- **Total evaluations:** 150 maximum candidate trainings  
+- **Epochs per candidate:** 20  
+- **Patience:** 3  
+
+The code cell directly below this markdown is the source of truth for the budget used in the run.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# ── GA Hyperparameter Optimization Budget (FIXED) ──
+# IMPORTANT: Do not modify these values during a run (spec compliance: fixed compute budget).
+
+# Compute or store a value in `POPULATION_SIZE` for use later in the notebook.
+POPULATION_SIZE = 15       # Test 15 candidate solutions per generation
+# Compute or store a value in `GENERATIONS` for use later in the notebook.
+GENERATIONS = 10           # Repeat the search for 10 rounds
+# Compute or store a value in `MUTATION_RATE` for use later in the notebook.
+MUTATION_RATE = 0.30       # 30% chance each setting gets randomly changed
+# Compute or store a value in `CROSSOVER_RATE` for use later in the notebook.
+CROSSOVER_RATE = 0.80      # 80% chance two parents mix their settings to create a child
+# Compute or store a value in `ELITE_COUNT` for use later in the notebook.
+ELITE_COUNT = 3            # Keep the top 3 candidates unchanged each round
+# Compute or store a value in `EPOCHS_PER_CANDIDATE` for use later in the notebook.
+EPOCHS_PER_CANDIDATE = 20  # Closer to Team 2's TensorFlow training budget
+# Compute or store a value in `PATIENCE` for use later in the notebook.
+PATIENCE = 3               # Stop a candidate early if validation stops improving
+
+# Compute or store a value in `TOTAL_EVALUATIONS` for use later in the notebook.
+TOTAL_EVALUATIONS = POPULATION_SIZE * GENERATIONS
+# Print a message or result so the notebook shows useful runtime feedback.
+print("GA Compute Budget")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Population   =", POPULATION_SIZE, " → 15 candidates tested each round")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Generations  =", GENERATIONS, "  → 10 rounds of evolution")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Evaluations  =", TOTAL_EVALUATIONS, "→ maximum model trainings")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Epochs/candidate =", EPOCHS_PER_CANDIDATE)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("  Patience         =", PATIENCE)
+```
+
+##### Convergence Logging Setup
+
+> **What this does:** Defines a small function that records how well the population performs after each generation.  
+> **Why it matters:** These logs allow us to track whether the Evolutionary Algorithm is improving over time.
 
 ---
 
-## 📈 Why These Metrics Matter
+##### What is recorded
 
-These two values help us understand:
+- **Best fitness (validation R²)** in each generation  
+- **Average (mean) fitness** of the population  
 
-- Is the EA improving over time?  
-- Is the population getting better overall?  
-- Has the EA stopped improving?  
-
----
-
-## 📉 Convergence Plot (Key Output)
-
-We create a plot showing:
-
-- X-axis → Generation number  
-- Y-axis → Validation R²  
-
-Lines:
-- Best fitness per generation  
-- Average fitness per generation  
+All metrics are computed using the **validation set only**.
 
 ---
 
-## 🧠 How to Read the Plot
+##### Why this is useful
 
-A good convergence plot shows:
+- Helps visualize convergence (improvement across generations)  
+- Detects if the EA is still improving or has plateaued  
+- Provides evidence for analysis and final reporting
 
-- Best fitness increasing over time  
-- Average fitness also improving  
-- Curves flattening near the end  
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# -----------------------------
+# Convergence logging utilities
+# -----------------------------
+# Compute or store a value in `generation_logs` for use later in the notebook.
+generation_logs = []
 
-This means:
+# Function definition: encapsulates reusable logic
+# Define the function `log_generation_stats` so this logic can be reused later.
+def log_generation_stats(generation, population_metrics):
+    # Start a documentation string that explains the block below.
+    """
+    # Execute this line as part of the current analysis step.
+    population_metrics: list of dicts with keys:
+        # Execute this line as part of the current analysis step.
+        - val_r2
+        # Execute this line as part of the current analysis step.
+        - val_mape
+    # Start a documentation string that explains the block below.
+    """
+    # Compute or store a value in `val_r2s` for use later in the notebook.
+    val_r2s = [m["val_r2"] for m in population_metrics]
+    # Compute or store a value in `val_mapes` for use later in the notebook.
+    val_mapes = [m["val_mape"] for m in population_metrics]
 
-> The EA successfully found a strong solution
+    # Compute or store a value in `row` for use later in the notebook.
+    row = {
+        # Execute this line as part of the current analysis step.
+        "generation": generation,
+        # Execute this line as part of the current analysis step.
+        "best_val_r2": float(np.max(val_r2s)),
+        # Execute this line as part of the current analysis step.
+        "mean_val_r2": float(np.mean(val_r2s)),
+        # Execute this line as part of the current analysis step.
+        "best_val_mape": float(np.min(val_mapes)),   # lower is better
+        # Execute this line as part of the current analysis step.
+        "mean_val_mape": float(np.mean(val_mapes)),
+    # Execute this line as part of the current analysis step.
+    }
+    # Execute this line as part of the current analysis step.
+    generation_logs.append(row)
+    # Return the computed value so the caller can use it.
+    return row
 
----
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Initialized generation logging with both validation R² and validation MAPE.")
+```
 
-## ⚠️ Warning Signs in the Plot
+##### Figure 3: GA Convergence — Validation R²
 
-Bad behavior includes:
-
-- Flat lines → no learning  
-- Random jumps → unstable optimization  
-- Decreasing performance → broken implementation  
-
-These indicate problems in the EA.
-
----
-
-## ⏱️ What Is Compute Budget?
-
-Compute budget means:
-
-> How much time and resources the EA is allowed to use
-
-This includes:
-
-- Number of generations  
-- Population size  
-- Total number of model evaluations  
-- Total runtime  
-
----
-
-## 🔢 Total Model Evaluations
-
-Each individual requires training a neural network.
-
-So total evaluations =
-
-> population size × number of generations
-
-Example:
-- 50 individuals × 20 generations = **1000 model trainings**
-
----
-
-## ⏲️ Runtime Tracking
-
-We record:
-
-- Total execution time  
-- Time per generation (optional)  
-
-This helps us answer:
-
-> How expensive is the EA compared to Phase 1?
+The plot above (saved as `ga_convergence_r2.png`) shows how the best and average **validation R²** change across generations (fixed at 10 generations).
 
 ---
 
-## ⚖️ Why Compute Budget Matters
+##### How to read it
 
-The EA usually gives better performance, but:
-
-- It costs more time  
-- It requires more computation  
-
-This is important for final comparison:
-
-> Is the improvement worth the cost?
+- The **blue line (best)** shows the highest validation R² found in each generation  
+- The **orange line (mean)** shows the average performance of all candidates in the population  
 
 ---
 
-## 🔒 Fairness Requirement
+##### What to look for
 
-To ensure fair experiments:
+- The best line should generally **increase over time**, meaning the EA is finding better solutions  
+- The mean line may also increase, showing overall population improvement  
+- If both lines flatten out, the EA has **converged** (stopped improving)  
+- If the lines do not improve, the search space or budget may be too limited  
 
-- Population size must be fixed  
-- Number of generations must be fixed  
-- No early stopping  
-- Same budget must be used for all runs  
-
-This prevents unfair advantages.
+👉 **Higher is better** for R²  
 
 ---
 
-## ♻️ Reproducibility Requirements
+##### Important note
 
-To ensure results can be repeated:
-
-- Same compute budget every run  
-- Same random seeds  
-- Same dataset and splits  
-- Same EA settings  
+- All values are computed using the **validation set only**  
+- The test set is not used in these plots  
 
 ---
 
-## 📊 What We Report
+##### Figure 4: GA Convergence — Validation MAPE
 
-At the end of this section, we must report:
-
-- Convergence plot  
-- Best validation R² achieved  
-- Total runtime  
-- Total number of evaluations  
+The second plot (saved as `ga_convergence_mape.png`) shows how validation **MAPE** changes across generations.
 
 ---
 
-## 🧠 Why This Section Matters
+##### How to read it
 
-Without convergence tracking:
-
-- We cannot prove the EA worked  
-
-Without compute tracking:
-
-- We cannot compare cost vs performance  
+- The **blue line (best)** shows the lowest validation MAPE in each generation  
+- The **orange line (mean)** shows the average error across the population  
 
 ---
 
-## 📌 Key Takeaway
+##### What to look for
 
-This section shows:
+- The best line should generally **decrease over time**, meaning predictions are becoming more accurate  
+- The mean line may also decrease as the population improves  
+- If both lines flatten out, the EA has **converged**  
 
-- **How the EA improves over time**  
-- **How much it costs to run**  
-
-> A good EA not only improves performance, but does so in a controlled and measurable way.
-
----
-
-# 📊 Evaluation
-
-### 🎯 Objective
-
-In this section, we evaluate how well the **Evolutionary Algorithm (EA)** improved our neural network.
-
-The goals are:
-
-- Compare the **Phase 1 Neural Network** vs the **EA-optimized Neural Network**  
-- Measure how much performance improved  
-- Ensure results are fair and unbiased  
+👉 **Lower is better** for MAPE  
 
 ---
 
-## 🧠 What Are We Evaluating?
+##### Important note
 
-We are comparing two models:
+- All values are computed using the **validation set only**  
+- The test set is not used in these plots
 
-- **Baseline Model (Phase 1 NN)**  
-- **Optimized Model (EA + NN)**  
+### Main EA Cell — Generation Logs, Convergence Plots, and Compute Summary
 
-Both models use:
+```python
+# Compute or store a value in `ga_end` for use later in the notebook.
+ga_end = time.time()
+# Compute or store a value in `total_runtime_sec` for use later in the notebook.
+total_runtime_sec = ga_end - ga_start
 
-- The same dataset  
-- The same features  
-- The same train/validation/test split  
+# ------------------------------------------------------------
+# 13) Save generation logs
+# ------------------------------------------------------------
+# Compute or store a value in `generation_logs_df` for use later in the notebook.
+generation_logs_df = pd.DataFrame(generation_logs)
+# Compute or store a value in `gen_logs_path` for use later in the notebook.
+gen_logs_path = ARTIFACTS_DIR / "generation_logs.csv"
+# Save the generated result to disk so it can be reused later.
+generation_logs_df.to_csv(gen_logs_path, index=False)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\nSaved generation logs to:", gen_logs_path.resolve())
 
-The only difference is:
+# ------------------------------------------------------------
+# 14) Convergence plots (R² + MAPE)
+# ------------------------------------------------------------
+# Create or update a visual output so the result is easier to inspect.
+plt.figure()
+# Create or update a visual output so the result is easier to inspect.
+plt.plot(generation_logs_df["generation"], generation_logs_df["best_val_r2"], marker="o", label="Best validation R²")
+# Create or update a visual output so the result is easier to inspect.
+plt.plot(generation_logs_df["generation"], generation_logs_df["mean_val_r2"], marker="o", label="Mean validation R²")
+# Create or update a visual output so the result is easier to inspect.
+plt.xlabel("Generation")
+# Create or update a visual output so the result is easier to inspect.
+plt.ylabel("Validation R² (original scale)")
+# Create or update a visual output so the result is easier to inspect.
+plt.title("GA Convergence — Validation R²")
+# Create or update a visual output so the result is easier to inspect.
+plt.grid(True)
+# Create or update a visual output so the result is easier to inspect.
+plt.legend()
+# Compute or store a value in `r2_plot_path` for use later in the notebook.
+r2_plot_path = PLOTS_DIR / "ga_convergence_r2.png"
+# Create or update a visual output so the result is easier to inspect.
+plt.savefig(r2_plot_path, bbox_inches="tight")
+# Create or update a visual output so the result is easier to inspect.
+plt.show()
 
-> The EA automatically tuned the neural network
+# Create or update a visual output so the result is easier to inspect.
+plt.figure()
+# Create or update a visual output so the result is easier to inspect.
+plt.plot(generation_logs_df["generation"], generation_logs_df["best_val_mape"], marker="o", label="Best validation MAPE")
+# Create or update a visual output so the result is easier to inspect.
+plt.plot(generation_logs_df["generation"], generation_logs_df["mean_val_mape"], marker="o", label="Mean validation MAPE")
+# Create or update a visual output so the result is easier to inspect.
+plt.xlabel("Generation")
+# Create or update a visual output so the result is easier to inspect.
+plt.ylabel("Validation MAPE (%)")
+# Create or update a visual output so the result is easier to inspect.
+plt.title("GA Convergence — Validation MAPE")
+# Create or update a visual output so the result is easier to inspect.
+plt.grid(True)
+# Create or update a visual output so the result is easier to inspect.
+plt.legend()
+# Compute or store a value in `mape_plot_path` for use later in the notebook.
+mape_plot_path = PLOTS_DIR / "ga_convergence_mape.png"
+# Create or update a visual output so the result is easier to inspect.
+plt.savefig(mape_plot_path, bbox_inches="tight")
+# Create or update a visual output so the result is easier to inspect.
+plt.show()
 
----
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Saved plots:")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(" ", r2_plot_path.resolve())
+# Print a message or result so the notebook shows useful runtime feedback.
+print(" ", mape_plot_path.resolve())
+```
 
-## 🔒 One-Time Test Evaluation (Critical Rule)
+```python
+# ------------------------------------------------------------
+# 17) Compute-budget summary
+# ------------------------------------------------------------
+# Compute or store a value in `actual_unique_evals` for use later in the notebook.
+actual_unique_evals = fitness_calls
 
-The **test set is used only once** in this section.
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\n=== Compute Summary ===")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Population size           :", POPULATION_SIZE)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Generations               :", GENERATIONS)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Theoretical evaluations   :", TOTAL_EVALUATIONS)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Actual unique evaluations :", actual_unique_evals)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Total runtime (seconds)   :", round(total_runtime_sec, 2))
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Total runtime (minutes)   :", round(total_runtime_sec / 60.0, 2))
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Device used               :", device)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("GPU count                 :", GPU_COUNT)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Environment snapshot      :", env_path.name)
 
-Steps:
-
-1. Select the best EA model using **validation only**  
-2. Evaluate that model on the **test set**  
-3. Compare results to Phase 1  
-
-⚠️ The test set must NOT be used earlier  
-This prevents data leakage and ensures fair results.
-
----
-
-## 📊 Evaluation Metrics
-
-We use the following metrics:
-
-### 📈 R² (Primary Metric)
-- Measures how well predictions match real values  
-- Higher is better  
-
----
-
-### 📉 RMSE (Root Mean Squared Error)
-- Measures average prediction error  
-- Penalizes large errors more  
-
----
-
-### 📉 MAE (Mean Absolute Error)
-- Measures average absolute error  
-- Easier to interpret than RMSE  
-
----
-
-### 📊 MAPE (Important for Final Comparison)
-- Measures percentage error  
-- Used for cross-dataset comparison  
-
----
-
-## ⚠️ Important Note About Metrics
-
-- RMSE and MAE depend on units (seconds)  
-- R² and MAPE are better for comparison  
-
-> Final conclusions should focus on **R² and MAPE**
-
----
-
-## 📊 Comparing Results
-
-We compare:
-
-- Phase 1 Neural Network  
-- EA-Optimized Neural Network  
-
-We calculate:
-
-- **ΔR² (change in R²)**  
-- **ΔMAPE (change in percentage error)**  
-
----
-
-## 📈 What Improvement Means
-
-Good improvement looks like:
-
-- Higher R²  
-- Lower RMSE and MAE  
-- Lower MAPE  
-
-Example:
-
-- R² increases → model explains more variance  
-- MAPE decreases → predictions are closer to real values  
-
----
-
-## 🧪 Statistical Validation (Optional but Recommended)
-
-To ensure results are not random, we can use:
-
-- Mean and standard deviation  
-- Bootstrap confidence intervals  
-
-This helps answer:
-
-> Is the improvement real or just luck?
-
----
-
-## ⚖️ Fair Comparison Rules
-
-To ensure a valid comparison:
-
-- Same data split must be used  
-- Same features must be used  
-- Same evaluation metrics must be used  
-- Test set must only be used once  
-
----
-
-## ⏱️ Including Compute Cost
-
-Evaluation is not just about accuracy.
-
-We must also consider:
-
-- Total runtime  
-- Number of model evaluations  
-
-This helps answer:
-
-> Did the EA improve performance enough to justify the extra cost?
+# ------------------------------------------------------------
+# 18) Completion message
+# ------------------------------------------------------------
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\nPhase 2 Step 2 COMPLETE — EA optimization executed successfully.")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Primary optimization metric: validation R² (original scale)")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Secondary tracked metric: validation MAPE (original scale)")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("TensorFlow/Keras single-GPU acceleration enabled.")
+```
 
 ---
 
-## 🧠 What This Section Proves
+## 📊 Evaluation
 
-This section shows:
+The notebook’s evaluation phase has two parts: first, it performs the one-time final validation/test evaluation for the best EA candidate; second, it loads the Phase 1 neural-network reference predictions and compares both models on the exact same holdout set.
 
-- Whether the EA actually improved the model  
-- How much improvement was achieved  
-- Whether the improvement is meaningful  
+### Main EA Cell — Final EA Model Selection, One-Time Holdout Evaluation, and Saved Artifacts
+
+```python
+# ------------------------------------------------------------
+# 15) Final selected model (validation-only selection already done)
+# ------------------------------------------------------------
+# Compute or store a value in `final_result` for use later in the notebook.
+final_result = evaluate_candidate(best_individual, trial_seed=SEED + 999999, return_model=True)
+# Compute or store a value in `best_model` for use later in the notebook.
+best_model = final_result["model"]
+
+# Compute or store a value in `val_pred_fit` for use later in the notebook.
+val_pred_fit = model_predict_fit_space(best_model, X_val_np)
+# Compute or store a value in `val_pred_orig` for use later in the notebook.
+val_pred_orig = fit_to_original_scale(val_pred_fit)
+# Compute or store a value in `final_val_metrics` for use later in the notebook.
+final_val_metrics = {
+    # Execute this line as part of the current analysis step.
+    **regression_metrics_original(y_val_orig, val_pred_orig),
+    # Execute this line as part of the current analysis step.
+    **regression_metrics_log(y_val_log, val_pred_fit),
+# Execute this line as part of the current analysis step.
+}
+
+# Compute or store a value in `test_pred_fit` for use later in the notebook.
+test_pred_fit = model_predict_fit_space(best_model, X_test_np)
+# Compute or store a value in `test_pred_orig` for use later in the notebook.
+test_pred_orig = fit_to_original_scale(test_pred_fit)
+# Compute or store a value in `final_test_metrics` for use later in the notebook.
+final_test_metrics = {
+    # Execute this line as part of the current analysis step.
+    **regression_metrics_original(y_test_orig, test_pred_orig),
+    # Execute this line as part of the current analysis step.
+    **regression_metrics_log(y_test_log, test_pred_fit),
+# Execute this line as part of the current analysis step.
+}
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\n=== Final Best Individual ===")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(best_individual)
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\n=== Validation Metrics (Best EA Candidate) ===")
+# Loop over k, v in final_val_metrics.items() so the same operations are applied repeatedly.
+for k, v in final_val_metrics.items():
+    # Conditional check: run this block only when "mape" in k is true.
+    if "mape" in k:
+        # Print a message or result so the notebook shows useful runtime feedback.
+        print(f"{k}: {v:.4f}%")
+    # Else branch: handle the alternate or cleanup path.
+    else:
+        # Print a message or result so the notebook shows useful runtime feedback.
+        print(f"{k}: {v:.6f}")
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\n=== Test Metrics (Final One-Time Evaluation) ===")
+# Loop over k, v in final_test_metrics.items() so the same operations are applied repeatedly.
+for k, v in final_test_metrics.items():
+    # Conditional check: run this block only when "mape" in k is true.
+    if "mape" in k:
+        # Print a message or result so the notebook shows useful runtime feedback.
+        print(f"{k}: {v:.4f}%")
+    # Else branch: handle the alternate or cleanup path.
+    else:
+        # Print a message or result so the notebook shows useful runtime feedback.
+        print(f"{k}: {v:.6f}")
+
+# ------------------------------------------------------------
+# 16) Save final artifacts
+# ------------------------------------------------------------
+# Compute or store a value in `final_summary` for use later in the notebook.
+final_summary = pd.DataFrame([
+    # Execute this line as part of the current analysis step.
+    {"split": "validation", **final_val_metrics},
+    # Execute this line as part of the current analysis step.
+    {"split": "test", **final_test_metrics},
+# Execute this line as part of the current analysis step.
+])
+# Compute or store a value in `final_summary_path` for use later in the notebook.
+final_summary_path = ARTIFACTS_DIR / "ea_final_metrics.csv"
+# Save the generated result to disk so it can be reused later.
+final_summary.to_csv(final_summary_path, index=False)
+
+# Compute or store a value in `best_individual_path` for use later in the notebook.
+best_individual_path = ARTIFACTS_DIR / "best_ea_individual.json"
+# Enter a managed context so setup and cleanup are handled automatically.
+with open(best_individual_path, "w", encoding="utf-8") as f:
+    # Compute or store a value in `json.dump(best_individual, f, indent` for use later in the notebook.
+    json.dump(best_individual, f, indent=2)
+
+# Compute or store a value in `best_model_path` for use later in the notebook.
+best_model_path = ARTIFACTS_DIR / "best_ea_model.keras"
+# Save the generated result to disk so it can be reused later.
+best_model.save(best_model_path, overwrite=True)
+
+# Compute or store a value in `phase2_preds_df` for use later in the notebook.
+phase2_preds_df = pd.DataFrame({
+    # Execute this line as part of the current analysis step.
+    "y_true": y_test_orig,
+    # Execute this line as part of the current analysis step.
+    "ea_pred": test_pred_orig,
+# Execute this line as part of the current analysis step.
+})
+# Save the generated result to disk so it can be reused later.
+phase2_preds_df.to_csv(ARTIFACTS_DIR / "phase2_ea_test_predictions.csv", index=False)
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("\nSaved final artifacts:")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(" ", final_summary_path.resolve())
+# Print a message or result so the notebook shows useful runtime feedback.
+print(" ", best_individual_path.resolve())
+# Print a message or result so the notebook shows useful runtime feedback.
+print(" ", best_model_path.resolve())
+```
+
+---
+#### Phase 2 — Step 3.1: Load Phase 1 Neural Network Reference
+
+> **What this does:** Loads the predictions from the Phase 1 neural network so we can compare them against the EA-optimized model.  
+> **Why it matters:** The goal of Phase 2 is to determine whether the EA improves performance. To make a fair comparison, both models must be evaluated on the exact same test data.
 
 ---
 
-## 📌 Key Takeaway
+##### What we load
 
-Evaluation is the final check of Phase 2.
-
-It answers:
-
-> Did the Evolutionary Algorithm make the neural network better?
-
-A strong result shows:
-
-- Clear improvement in R² and MAPE  
-- Fair and unbiased testing  
-- Transparent reporting of compute cost  
-
-> If all rules are followed, the results can be trusted and used in the final comparison.
+- A CSV file containing:
+  - **True trip durations** (`y_true`)  
+  - **Phase 1 NN predictions** (`y_pred_phase1`)  
+- All values are on the original scale (seconds)
 
 ---
 
-# 🧭 Importance
+##### Important rules (no leakage)
 
-### 🎯 Objective
+- These values come from the **final holdout test set**, which was never used during training or tuning  
+- The same test set is used for both Phase 1 and Phase 2 models  
+- This ensures a **paired and fair comparison** between models
 
-In this section, we explain **why the Evolutionary Algorithm (EA) is important** and what it adds to the project.
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# ============================================================
+# Model inference: generating predictions from learned patterns
+# Load Phase 1 NN predictions from the shared artifacts folder
+# ============================================================
 
-The goal is to understand:
+# Import specific tools from pathlib for use below.
+from pathlib import Path
+# Import pandas as pd so this cell can use that library.
+import pandas as pd
+# Import numpy as np so this cell can use that library.
+import numpy as np
 
-- What new value EA brings  
-- Why optimization matters  
-- How this helps answer the project’s research questions  
+# Model inference: generating predictions from learned patterns
+# Compute or store a value in `PHASE1_PRED_PATH` for use later in the notebook.
+PHASE1_PRED_PATH = Path("../artifacts/phase1_nn_test_predictions.csv")
+# Assert that this condition holds to catch a problem early if it fails.
+assert PHASE1_PRED_PATH.exists(), f"Missing file: {PHASE1_PRED_PATH.resolve()}"
 
----
+# Compute or store a value in `phase1_df` for use later in the notebook.
+phase1_df = pd.read_csv(PHASE1_PRED_PATH)
 
-## 🧠 What Makes Phase 2 Different?
+# Compute or store a value in `phase1_y_test_orig` for use later in the notebook.
+phase1_y_test_orig = phase1_df["y_true"].to_numpy().astype(np.float64)
+# Compute or store a value in `nn_test_pred_orig` for use later in the notebook.
+nn_test_pred_orig = phase1_df["nn_pred"].to_numpy().astype(np.float64)
 
-In Phase 1, we:
+# Model inference: generating predictions from learned patterns
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Loaded Phase 1 predictions from:", PHASE1_PRED_PATH.resolve())
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Rows:", len(phase1_df))
+# Create or update a visual output so the result is easier to inspect.
+display(phase1_df.head())
+```
 
-- Built a neural network  
-- Tuned it manually  
-- Measured its performance  
+##### Compute Phase 1 NN Metrics
 
-In Phase 2, we:
-
-> Let the algorithm automatically search for better solutions
-
-This is a major shift from:
-
-- Human decision-making → **Automated optimization**
-
----
-
-## ⚙️ Why Optimization Is Important
-
-Even a good model can be improved.
-
-Small changes in settings like:
-
-- Learning rate  
-- Layer sizes  
-- Dropout  
-
-can make a big difference in performance.
-
-The problem is:
-
-> There are too many combinations to test manually
-
----
-
-## 🧬 How EA Solves This Problem
-
-The Evolutionary Algorithm:
-
-- Tries many combinations automatically  
-- Learns which ones work best  
-- Improves them over time  
-
-This allows us to:
-
-- Explore more possibilities  
-- Find better models  
-- Avoid guesswork  
+> **What this does:** Calculates R², RMSE, MAE, and MAPE for the Phase 1 neural network predictions on the test set.  
+> **Why it matters:** These metrics serve as the reference baseline for comparison with the EA-optimized model.
 
 ---
 
-## 📈 What We Learn from EA
+##### Important details
 
-Phase 2 helps us answer:
-
-- Can optimization improve performance?  
-- How much improvement is possible?  
-- Is the improvement consistent?  
-
-This directly supports:
-
-- **RQ3** (optimization effectiveness)  
-- **H2** (EA improves NN performance)
+- Metrics are computed using the **same holdout test set** used for the EA model  
+- This ensures a **fair, side-by-side comparison**  
+- The test set is used **only once** for final evaluation (no tuning)
 
 ---
 
-## ⚖️ Trade-Off: Accuracy vs Cost
+##### What the metrics represent
 
-EA often improves performance, but:
+- **R²** → how well the model explains the data (higher is better)  
+- **RMSE / MAE** → size of prediction errors in seconds  
+- **MAPE** → average percent error (useful for comparing across models)
 
-- It takes more time  
-- It uses more compute  
+Using multiple metrics gives a more complete view of model performance.
 
-So we must ask:
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Import specific tools from sklearn.metrics for use below.
+from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
 
-> Is the improvement worth the cost?
+# Function definition: encapsulates reusable logic
+# Define the function `mape` so this logic can be reused later.
+def mape(y_true, y_pred, eps=1.0):
+    # Compute or store a value in `y_true` for use later in the notebook.
+    y_true = np.asarray(y_true).reshape(-1).astype(np.float64)
+    # Compute or store a value in `y_pred` for use later in the notebook.
+    y_pred = np.asarray(y_pred).reshape(-1).astype(np.float64)
+    # Compute or store a value in `denom` for use later in the notebook.
+    denom = np.maximum(np.abs(y_true), eps)
+    # Return the computed value so the caller can use it.
+    return float(np.mean(np.abs((y_true - y_pred) / denom)) * 100.0)
 
-This is a key idea for the final phase of the project.
+# Compute or store a value in `phase1_nn_metrics` for use later in the notebook.
+phase1_nn_metrics = {
+    # Execute this line as part of the current analysis step.
+    "r2": float(r2_score(phase1_y_test_orig, nn_test_pred_orig)),
+    # Compute or store a value in `"rmse": float(mean_squared_error(phase1_y_test_orig, nn_test_pred_orig, squared` for use later in the notebook.
+    "rmse": float(mean_squared_error(phase1_y_test_orig, nn_test_pred_orig, squared=False)),
+    # Execute this line as part of the current analysis step.
+    "mae": float(mean_absolute_error(phase1_y_test_orig, nn_test_pred_orig)),
+    # Execute this line as part of the current analysis step.
+    "mape": float(mape(phase1_y_test_orig, nn_test_pred_orig)),
+# Execute this line as part of the current analysis step.
+}
 
----
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Phase 1 NN metrics:")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(phase1_nn_metrics)
+```
 
-## 🔍 Why This Matters in Real Life
+#### Sanity Check — Same Test Set Verification
 
-In real-world systems:
-
-- Models are rarely perfect at first  
-- Optimization is required for better performance  
-
-EA is useful because:
-
-- It works on complex problems  
-- It handles many parameters at once  
-- It does not require exact mathematical solutions  
-
----
-
-## 🧠 Key Insight
-
-Phase 2 shows that:
-
-> Building a model is not enough — optimizing it is just as important
-
----
-
-## 📊 Connection to Final Project Goals
-
-This phase prepares us for:
-
-- Comparing **NN vs EA vs Fuzzy Systems**  
-- Understanding trade-offs between:
-  - Accuracy  
-  - Compute cost  
-  - Interpretability  
-
----
-
-## ⚠️ Important Reminder
-
-Improvement must be:
-
-- Measured fairly  
-- Statistically supported  
-- Reproducible  
-
-Otherwise:
-
-> The results cannot be trusted
+> **What this does:** Confirms that the Phase 1 NN and the EA model were evaluated on the **exact same test trips**, in the same order.  
+> **Why it matters:** Our statistical comparison is **paired**, meaning each EA prediction is compared to the NN prediction for the same trip. If the test sets do not match exactly, the comparison is invalid.
 
 ---
 
-## 📌 Key Takeaway
+##### What is verified
 
-The Evolutionary Algorithm adds **intelligent optimization** to our project.
-
-It helps us:
-
-- Improve model performance  
-- Understand trade-offs  
-- Move from simple modeling → advanced optimization  
-
-> Phase 2 is not just about better results — it is about learning how optimization works and why it matters.
+- Both models use the same **holdout test set**  
+- Rows are in the same order  
+- No reshuffling or filtering has occurred  
 
 ---
 
-# 🧪 Hypothesis H2 Test & Conclusion
+##### Why this is important
 
-### 🎯 Objective
+- Ensures a **fair, one-to-one comparison** between models  
+- Required for valid statistical testing (e.g., bootstrap or paired analysis)  
+- Prevents incorrect conclusions due to mismatched data
 
-In this section, we test our main hypothesis for Phase 2:
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Compute or store a value in `ea_y_test_orig` for use later in the notebook.
+ea_y_test_orig = np.asarray(y_test_orig).reshape(-1).astype(np.float64)
+# Compute or store a value in `ea_test_pred_orig` for use later in the notebook.
+ea_test_pred_orig = np.asarray(test_pred_orig).reshape(-1).astype(np.float64)
 
-> **H2:** An EA-optimized neural network will perform better than the Phase 1 neural network.
+# Assert that this condition holds to catch a problem early if it fails.
+assert len(phase1_y_test_orig) == len(ea_y_test_orig), "Phase 1 and EA test lengths do not match."
+# Assert that this condition holds to catch a problem early if it fails.
+assert len(nn_test_pred_orig) == len(ea_test_pred_orig), "Prediction lengths do not match."
 
-We use controlled, fair evaluation to determine if this statement is true.
+# Compute or store a value in `same_targets` for use later in the notebook.
+same_targets = np.allclose(phase1_y_test_orig, ea_y_test_orig)
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Do Phase 1 and EA use the same test targets?", same_targets)
 
----
+# Conditional check: run this block only when not same_targets is true.
+if not same_targets:
+    # Raise an error here so execution stops when the required condition is not met.
+    raise ValueError("Test targets do not match. Paired comparison is invalid until the same Phase 1 split is reused.")
+```
 
-## 🧠 What We Are Testing
+#### Phase 2 — Step 3.1: Final Model Comparison
 
-We compare two models:
-
-- **Phase 1 Neural Network (baseline)**  
-- **EA-Optimized Neural Network (Phase 2)**  
-
-Both models are evaluated using:
-
-- The same dataset  
-- The same features  
-- The same train/validation/test split  
-
-The only difference is:
-
-> The Phase 2 model was optimized using an Evolutionary Algorithm
-
----
-
-## 🔒 Fair Testing Procedure (Very Important)
-
-To keep results valid:
-
-1. The EA selects the best model using **validation data only**  
-2. The final model is evaluated **once on the test set**  
-3. No further tuning is allowed after seeing test results  
-
-⚠️ This prevents data leakage and ensures honest results.
+> **What this does:** Creates a side-by-side comparison table of the Phase 1 NN and the EA-optimized NN using the holdout test set.  
+> **Why it matters:** This is the main result of the project — it shows whether the Evolutionary Algorithm actually improved model performance.
 
 ---
 
-## 📊 What We Compare
+##### Important rules
 
-We compare the models using:
-
-- **R² (higher is better)**  
-- **MAPE (lower is better)**  
-
-We also calculate:
-
-- **ΔR² = EA Model − Phase 1 Model**  
-- **ΔMAPE = EA Model − Phase 1 Model**  
+- All metrics are computed on the **same holdout test set**  
+- The test set is used **only once** for final evaluation  
+- This ensures a **fair and unbiased comparison**
 
 ---
 
-## 📈 Interpreting the Results
+##### Metrics reported
 
-### ✅ H2 is Supported if:
+- **R²** → how well the model explains variation (higher is better)  
+- **MAPE** → average percentage error (lower is better)  
+- **RMSE** → prediction error in seconds (lower is better)  
+- **MAE** → average error in seconds (lower is better)  
 
-- R² increases (positive ΔR²)  
-- MAPE decreases (negative ΔMAPE)  
-- Improvement is consistent and not random  
-
----
-
-### ⚠️ H2 is NOT Supported if:
-
-- R² does not improve  
-- MAPE does not improve  
-- Improvements are very small or inconsistent  
+👉 **R² and MAPE are the primary metrics** for comparison.
 
 ---
 
-## 🧪 Statistical Validation (Recommended)
+##### Deltas (improvement over Phase 1)
 
-To make sure results are not due to randomness, we can use:
-
-- Multiple runs of the EA  
-- Mean and standard deviation  
-- Bootstrap confidence intervals  
-
-This helps confirm:
-
-> The improvement is real and reliable
+- **ΔR² = EA − Phase 1 NN** → positive means EA performs better  
+- **ΔMAPE = EA − Phase 1 NN** → negative means EA has lower error  
 
 ---
 
-## ⚖️ Considering Compute Cost
+##### How to interpret results
 
-Even if the EA improves performance, we must also consider:
+- If ΔR² is positive and ΔMAPE is negative, the EA improved the model  
+- Small changes may not be meaningful, so statistical validation is needed
 
-- How long it took to run  
-- How many models were trained  
+##### Visual guide — How to read the evaluation metrics
 
-This helps answer:
+*Embedded notebook figure omitted in lab-page version.*
 
-> Was the improvement worth the extra cost?
+When you read the comparison table and bar chart below, keep one simple rule in mind:
+
+- **R²:** higher is better  
+- **MAPE, RMSE, MAE:** lower is better  
+
+Using more than one metric helps because no single score tells the whole story.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# ============================================================
+# Final comparison table: Phase 1 NN vs EA-Optimized NN
+# ============================================================
+
+# Compute or store a value in `ea_metrics` for use later in the notebook.
+ea_metrics = {
+    # Execute this line as part of the current analysis step.
+    "r2": float(final_test_metrics["r2"]),
+    # Execute this line as part of the current analysis step.
+    "rmse": float(final_test_metrics["rmse"]),
+    # Execute this line as part of the current analysis step.
+    "mae": float(final_test_metrics["mae"]),
+    # Execute this line as part of the current analysis step.
+    "mape": float(final_test_metrics["mape"]),
+# Execute this line as part of the current analysis step.
+}
+
+# Compute or store a value in `phase1_nn_runtime_sec` for use later in the notebook.
+phase1_nn_runtime_sec = np.nan   # exact Phase 1 runtime is not recoverable from the cleared NN notebook file alone
+# Compute or store a value in `phase1_nn_evaluations` for use later in the notebook.
+phase1_nn_evaluations = 20        # from NN_Analysis_tensorflow.ipynb (TRIALS = 20)
+# Compute or store a value in `ea_runtime_sec` for use later in the notebook.
+ea_runtime_sec = float(total_runtime_sec)
+# Compute or store a value in `ea_evaluations` for use later in the notebook.
+ea_evaluations = float(TOTAL_EVALUATIONS)
+
+# Compute or store a value in `comparison_df` for use later in the notebook.
+comparison_df = pd.DataFrame([
+    # Execute this line as part of the current analysis step.
+    {
+        # Execute this line as part of the current analysis step.
+        "Model": "Phase 1 NN",
+        # Execute this line as part of the current analysis step.
+        "R2": phase1_nn_metrics["r2"],
+        # Execute this line as part of the current analysis step.
+        "MAPE": phase1_nn_metrics["mape"],
+        # Execute this line as part of the current analysis step.
+        "RMSE": phase1_nn_metrics["rmse"],
+        # Execute this line as part of the current analysis step.
+        "MAE": phase1_nn_metrics["mae"],
+        # Execute this line as part of the current analysis step.
+        "Runtime_sec": phase1_nn_runtime_sec,
+        # Execute this line as part of the current analysis step.
+        "Evaluations": phase1_nn_evaluations,
+    # Execute this line as part of the current analysis step.
+    },
+    # Execute this line as part of the current analysis step.
+    {
+        # Execute this line as part of the current analysis step.
+        "Model": "EA-Optimized NN",
+        # Execute this line as part of the current analysis step.
+        "R2": ea_metrics["r2"],
+        # Execute this line as part of the current analysis step.
+        "MAPE": ea_metrics["mape"],
+        # Execute this line as part of the current analysis step.
+        "RMSE": ea_metrics["rmse"],
+        # Execute this line as part of the current analysis step.
+        "MAE": ea_metrics["mae"],
+        # Execute this line as part of the current analysis step.
+        "Runtime_sec": ea_runtime_sec,
+        # Execute this line as part of the current analysis step.
+        "Evaluations": ea_evaluations,
+    # Execute this line as part of the current analysis step.
+    },
+# Execute this line as part of the current analysis step.
+])
+
+# Compute or store a value in `delta_r2` for use later in the notebook.
+delta_r2 = ea_metrics["r2"] - phase1_nn_metrics["r2"]
+# Compute or store a value in `delta_mape` for use later in the notebook.
+delta_mape = ea_metrics["mape"] - phase1_nn_metrics["mape"]   # negative = better
+# Compute or store a value in `delta_rmse` for use later in the notebook.
+delta_rmse = ea_metrics["rmse"] - phase1_nn_metrics["rmse"]   # negative = better
+# Compute or store a value in `delta_mae` for use later in the notebook.
+delta_mae = ea_metrics["mae"] - phase1_nn_metrics["mae"]      # negative = better
+
+# Compute or store a value in `runtime_increase_sec` for use later in the notebook.
+runtime_increase_sec = None if phase1_nn_runtime_sec is None else ea_runtime_sec - phase1_nn_runtime_sec
+# Compute or store a value in `evaluation_increase` for use later in the notebook.
+evaluation_increase = None if phase1_nn_evaluations is None else ea_evaluations - phase1_nn_evaluations
+
+# Compute or store a value in `delta_df` for use later in the notebook.
+delta_df = pd.DataFrame([{
+    # Execute this line as part of the current analysis step.
+    "Delta_R2__EA_minus_Phase1NN": delta_r2,
+    # Execute this line as part of the current analysis step.
+    "Delta_MAPE__EA_minus_Phase1NN": delta_mape,
+    # Execute this line as part of the current analysis step.
+    "Delta_RMSE__EA_minus_Phase1NN": delta_rmse,
+    # Execute this line as part of the current analysis step.
+    "Delta_MAE__EA_minus_Phase1NN": delta_mae,
+    # Execute this line as part of the current analysis step.
+    "Runtime_Increase_sec": runtime_increase_sec,
+    # Execute this line as part of the current analysis step.
+    "Evaluation_Increase": evaluation_increase,
+# Execute this line as part of the current analysis step.
+}])
+
+# Create or update a visual output so the result is easier to inspect.
+display(comparison_df)
+# Create or update a visual output so the result is easier to inspect.
+display(delta_df)
+
+# Save the generated result to disk so it can be reused later.
+comparison_df.to_csv(ARTIFACTS_DIR / "phase2_final_comparison_table.csv", index=False)
+# Save the generated result to disk so it can be reused later.
+delta_df.to_csv(ARTIFACTS_DIR / "phase2_final_deltas.csv", index=False)
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Interpretation:")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"ΔR²   = {delta_r2:+.6f}  -> {'EA improved R²' if delta_r2 > 0 else 'EA did not improve R²'}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"ΔMAPE = {delta_mape:+.4f}% -> {'EA improved MAPE' if delta_mape < 0 else 'EA did not improve MAPE'}")
+```
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Import matplotlib.pyplot as plt so this cell can use that library.
+import matplotlib.pyplot as plt
+# Import numpy as np so this cell can use that library.
+import numpy as np
+
+# Compute or store a value in `fig, axes` for use later in the notebook.
+fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+# ── R² comparison ──
+# Compute or store a value in `models` for use later in the notebook.
+models = ['Phase 1 NN', 'EA-Optimized NN']
+# Compute or store a value in `r2_vals` for use later in the notebook.
+r2_vals = [phase1_nn_metrics['r2'], ea_metrics['r2']]
+# Compute or store a value in `colors_r2` for use later in the notebook.
+colors_r2 = ['#4C72B0', '#55A868']
+
+# Compute or store a value in `axes[0].bar(models, r2_vals, color` for use later in the notebook.
+axes[0].bar(models, r2_vals, color=colors_r2, edgecolor='white', width=0.5)
+# Compute or store a value in `axes[0].set_ylabel('R² (higher is better)', fontsize` for use later in the notebook.
+axes[0].set_ylabel('R² (higher is better)', fontsize=11)
+# Compute or store a value in `axes[0].set_title('Test R² Comparison', fontsize` for use later in the notebook.
+axes[0].set_title('Test R² Comparison', fontsize=13, fontweight='bold')
+# Execute this line as part of the current analysis step.
+axes[0].set_ylim(min(r2_vals) - 0.02, max(r2_vals) + 0.02)
+# Loop: iterates over a collection or range
+# Loop over i, v in enumerate(r2_vals) so the same operations are applied repeatedly.
+for i, v in enumerate(r2_vals):
+    # Compute or store a value in `axes[0].text(i, v + 0.003, f'{v:.4f}', ha` for use later in the notebook.
+    axes[0].text(i, v + 0.003, f'{v:.4f}', ha='center', va='bottom', fontweight='bold', fontsize=11)
+# Compute or store a value in `axes[0].grid(axis` for use later in the notebook.
+axes[0].grid(axis='y', alpha=0.3)
+
+# ── MAPE comparison ──
+# Compute or store a value in `mape_vals` for use later in the notebook.
+mape_vals = [phase1_nn_metrics['mape'], ea_metrics['mape']]
+# Compute or store a value in `colors_mape` for use later in the notebook.
+colors_mape = ['#4C72B0', '#55A868']
+
+# Compute or store a value in `axes[1].bar(models, mape_vals, color` for use later in the notebook.
+axes[1].bar(models, mape_vals, color=colors_mape, edgecolor='white', width=0.5)
+# Compute or store a value in `axes[1].set_ylabel('MAPE % (lower is better)', fontsize` for use later in the notebook.
+axes[1].set_ylabel('MAPE % (lower is better)', fontsize=11)
+# Compute or store a value in `axes[1].set_title('Test MAPE Comparison', fontsize` for use later in the notebook.
+axes[1].set_title('Test MAPE Comparison', fontsize=13, fontweight='bold')
+# Execute this line as part of the current analysis step.
+axes[1].set_ylim(0, max(mape_vals) * 1.15)
+# Loop: iterates over a collection or range
+# Loop over i, v in enumerate(mape_vals) so the same operations are applied repeatedly.
+for i, v in enumerate(mape_vals):
+    # Compute or store a value in `axes[1].text(i, v + 0.5, f'{v:.2f}%', ha` for use later in the notebook.
+    axes[1].text(i, v + 0.5, f'{v:.2f}%', ha='center', va='bottom', fontweight='bold', fontsize=11)
+# Compute or store a value in `axes[1].grid(axis` for use later in the notebook.
+axes[1].grid(axis='y', alpha=0.3)
+
+# Create or update a visual output so the result is easier to inspect.
+plt.suptitle("Figure 5: Phase 1 NN vs EA-Optimized NN — Final Test Results",
+             # Compute or store a value in `fontsize` for use later in the notebook.
+             fontsize=14, fontweight='bold', y=1.02)
+# Create or update a visual output so the result is easier to inspect.
+plt.tight_layout()
+
+# Compute or store a value in `fig5_path` for use later in the notebook.
+fig5_path = ARTIFACTS_DIR / "plots" / "fig5_final_comparison.png"
+# Create or update a visual output so the result is easier to inspect.
+plt.savefig(fig5_path, bbox_inches='tight', dpi=150)
+# Create or update a visual output so the result is easier to inspect.
+plt.show()
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"Saved: {fig5_path.resolve()}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Caption: Blue = Phase 1 NN baseline. Green = EA-Optimized NN. Left chart: higher R² is better. Right chart: lower MAPE is better.")
+```
+
+#### Figure 5: Final Comparison — Baseline NN vs EA-Optimized NN
+
+This bar chart compares the performance of two models on the **same held-out test set** that was never used during training or optimization:
+
+- **Phase 1 NN** — the best neural network from Phase 1, selected using validation-only tuning
+- **EA-Optimized NN** — the neural network whose hyperparameters were found by the Evolutionary Algorithm in Phase 2
 
 ---
 
-## 🧠 What We Learned
+##### How to read the chart
 
-From this phase, we learn:
+**Left panel — R² (R-squared):**
+- R² measures how well the model's predictions explain the variation in actual trip durations
+- A value of **1.0** would mean perfect predictions
+- A value of **0.0** means the model is no better than just guessing the average trip duration
+- **Negative values** mean the model's predictions are worse than just guessing the average — this can happen when trip durations are extremely skewed (most trips are short, but some are very long)
+- **Higher R² = better**
 
-- Whether optimization improves neural networks  
-- How much improvement is possible  
-- The trade-off between accuracy and compute cost  
-
----
-
-## 📝 Final Conclusion
-
-Based on the evaluation:
-
-- If the EA model shows clear improvement → **H2 is supported**  
-- If not → **H2 is not supported**  
-
-The conclusion must be based on:
-
-- Test set results  
-- Fair comparison  
-- Proper methodology  
+**Right panel — MAPE (Mean Absolute Percentage Error):**
+- MAPE measures the average percentage by which the model's predictions are off from the actual trip duration
+- For example, a MAPE of 35% means predictions are off by about 35% on average
+- **Lower MAPE = better**
 
 ---
 
-## 📌 Key Takeaway
+##### What to look for
 
-This section answers the main question of Phase 2:
-
-> Did the Evolutionary Algorithm make the neural network better?
-
-A strong conclusion shows:
-
-- Clear improvement in R² and MAPE  
-- No data leakage  
-- Reproducible results  
-
-> This provides evidence for whether EA optimization is truly effective for this problem.
+- Compare the bar heights between the two models
+- For R²: the taller (or less negative) bar is the better model
+- For MAPE: the shorter bar is the better model
+- The exact values are printed in the comparison table above this chart
 
 ---
+
+##### Why this matters
+
+This comparison directly answers **Research Question 3**: *Can evolutionary algorithms improve neural network performance through hyperparameter optimization?*
+
+The chart shows whether the EA's automated search found hyperparameters that produce better predictions than the manually-tuned Phase 1 model. The statistical validation in the next section tests whether any observed difference is real or could be due to random chance.
+
+---
+
+## 🧭 Importance
+
+Phase 2 matters because it tests whether automated search is actually worth the extra complexity and compute cost. The notebook repeatedly returns to three ideas: optimization should be fair, optimization should be reproducible, and optimization should be judged against a strong baseline rather than assumed to help.
+
+### Why optimization matters in this notebook
+
+The notebook explains Phase 2 in plain language as an attempt to replace manual guessing with **systematic search**. Instead of picking hyperparameters by hand, the EA evaluates many candidates, preserves strong ones, and explores new combinations through crossover and mutation.
+
+The notebook also frames the project as a trade-off question:
+
+- Does the EA find a better model than the manually tuned Phase 1 neural network?
+- If it does, is that gain large enough to justify the added runtime and candidate evaluations?
+- If it does not, what does that tell us about search-space design, budget limits, and the strength of the baseline?
+
+### Notebook discussion points that motivate the section
+
+From the notebook discussion:
+
+- The EA explores a broad hyperparameter space that includes learning rate, dropout, layer sizes, weight decay, and batch size.
+- This search is substantially more expensive than reusing a single tuned baseline model.
+- More computation does not automatically guarantee better generalization.
+- Search-space design and candidate training budget strongly affect whether EA optimization helps.
+- Strong baselines can be difficult to beat, which makes Phase 2 valuable even when the result is negative.
+
+This makes the importance of Phase 2 broader than a single score: it shows whether EA-based optimization is an effective and defensible strategy for this regression task under the project’s fairness rules.
+
+---
+
+## 🧪 Hypothesis H2 Test & Conclusion
+
+### H2 Definition
+
+**H2:** An EA-optimized neural network will perform better than the Phase 1 neural network.
+
+The notebook tests this with a paired comparison on the exact same holdout set, followed by bootstrap confidence intervals for the metric differences.
+
+---
+#### Phase 2 — Step 3.2: Statistical Validation (Bootstrap Confidence Intervals)
+
+> **What this does:** Tests whether the difference between the EA model and the Phase 1 NN is real or just due to random variation.  
+> **Why it matters:** A single test score can vary by chance. By resampling the test set many times, we estimate how stable the difference between models is.
+
+---
+
+##### How it works (plain language)
+
+1. Randomly sample test trips **with replacement** (like drawing names from a hat and putting them back)  
+2. Compute R² and MAPE for both models on that sample  
+3. Calculate the difference (**EA − Phase 1 NN**)  
+4. Repeat 1,000 times to build a distribution of differences  
+5. Compute the **95% confidence interval** (from the 2.5th to 97.5th percentile)
+
+---
+
+##### Important note
+
+- This is a **paired comparison**, meaning both models are evaluated on the **same test samples** each time  
+- The test set is never used for training or tuning  
+
+---
+
+##### How to interpret results
+
+- If **zero is NOT inside the interval** → the difference is statistically supported (likely real)  
+- If **zero IS inside the interval** → the difference may be due to random variation  
+
+---
+
+##### Direction of the result
+
+- If ΔR² > 0 → EA performs better  
+- If ΔR² < 0 → EA performs worse  
+- If ΔMAPE < 0 → EA has lower error (better)  
+- If ΔMAPE > 0 → EA has higher error (worse)  
+
+---
+
+> **Simple version:** “This checks whether the difference between models is real, not just luck.”
+
+##### Visual guide — Bootstrap confidence intervals
+
+*Embedded notebook figure omitted in lab-page version.*
+
+The key idea is that we are not relying on just **one** score.  
+Instead, we repeatedly rebuild the test sample and ask whether the EA model still looks better or worse across many slightly different versions of the same test set.
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# ============================================================
+# Paired bootstrap CI for ΔR² and ΔMAPE
+# This checks whether the improvement is probably real, not just luck.
+# ============================================================
+
+# Compute or store a value in `N_BOOTSTRAP` for use later in the notebook.
+N_BOOTSTRAP = 1000
+# Seeding random generators for reproducibility
+# Compute or store a value in `rng` for use later in the notebook.
+rng = np.random.RandomState(SEED)
+
+# Compute or store a value in `y_true` for use later in the notebook.
+y_true = ea_y_test_orig
+# Compute or store a value in `nn_pred` for use later in the notebook.
+nn_pred = np.asarray(nn_test_pred_orig).reshape(-1).astype(np.float64)
+# Compute or store a value in `ea_pred` for use later in the notebook.
+ea_pred = np.asarray(ea_test_pred_orig).reshape(-1).astype(np.float64)
+
+# Compute or store a value in `n` for use later in the notebook.
+n = len(y_true)
+
+# Compute or store a value in `delta_r2_samples` for use later in the notebook.
+delta_r2_samples = []
+# Compute or store a value in `delta_mape_samples` for use later in the notebook.
+delta_mape_samples = []
+
+# Loop: iterates over a collection or range
+# Loop over _ in range(N_BOOTSTRAP) so the same operations are applied repeatedly.
+for _ in range(N_BOOTSTRAP):
+    # Compute or store a value in `idx` for use later in the notebook.
+    idx = rng.randint(0, n, size=n)
+
+    # Compute or store a value in `y_b` for use later in the notebook.
+    y_b = y_true[idx]
+    # Compute or store a value in `nn_b` for use later in the notebook.
+    nn_b = nn_pred[idx]
+    # Compute or store a value in `ea_b` for use later in the notebook.
+    ea_b = ea_pred[idx]
+
+    # Compute or store a value in `r2_nn` for use later in the notebook.
+    r2_nn = r2_score(y_b, nn_b)
+    # Compute or store a value in `r2_ea` for use later in the notebook.
+    r2_ea = r2_score(y_b, ea_b)
+    # Execute this line as part of the current analysis step.
+    delta_r2_samples.append(r2_ea - r2_nn)
+
+    # Compute or store a value in `mape_nn` for use later in the notebook.
+    mape_nn = mape(y_b, nn_b)
+    # Compute or store a value in `mape_ea` for use later in the notebook.
+    mape_ea = mape(y_b, ea_b)
+    # Execute this line as part of the current analysis step.
+    delta_mape_samples.append(mape_ea - mape_nn)
+
+# Compute or store a value in `delta_r2_samples` for use later in the notebook.
+delta_r2_samples = np.asarray(delta_r2_samples, dtype=np.float64)
+# Compute or store a value in `delta_mape_samples` for use later in the notebook.
+delta_mape_samples = np.asarray(delta_mape_samples, dtype=np.float64)
+
+# Compute or store a value in `ci_r2` for use later in the notebook.
+ci_r2 = np.percentile(delta_r2_samples, [2.5, 97.5])
+# Compute or store a value in `ci_mape` for use later in the notebook.
+ci_mape = np.percentile(delta_mape_samples, [2.5, 97.5])
+
+# Compute or store a value in `ci_df` for use later in the notebook.
+ci_df = pd.DataFrame([
+    # Execute this line as part of the current analysis step.
+    {
+        # Execute this line as part of the current analysis step.
+        "Metric": "ΔR² (EA - Phase 1 NN)",
+        # Execute this line as part of the current analysis step.
+        "Mean": float(delta_r2_samples.mean()),
+        # Execute this line as part of the current analysis step.
+        "CI_2.5%": float(ci_r2[0]),
+        # Execute this line as part of the current analysis step.
+        "CI_97.5%": float(ci_r2[1]),
+        # Execute this line as part of the current analysis step.
+        "Statistically_Supported": bool(ci_r2[0] > 0),
+    # Execute this line as part of the current analysis step.
+    },
+    # Execute this line as part of the current analysis step.
+    {
+        # Execute this line as part of the current analysis step.
+        "Metric": "ΔMAPE (EA - Phase 1 NN)",
+        # Execute this line as part of the current analysis step.
+        "Mean": float(delta_mape_samples.mean()),
+        # Execute this line as part of the current analysis step.
+        "CI_2.5%": float(ci_mape[0]),
+        # Execute this line as part of the current analysis step.
+        "CI_97.5%": float(ci_mape[1]),
+        # Execute this line as part of the current analysis step.
+        "Statistically_Supported": bool(ci_mape[1] < 0),
+    # Execute this line as part of the current analysis step.
+    },
+# Execute this line as part of the current analysis step.
+])
+
+# Create or update a visual output so the result is easier to inspect.
+display(ci_df)
+# Save the generated result to disk so it can be reused later.
+ci_df.to_csv(ARTIFACTS_DIR / "phase2_bootstrap_ci.csv", index=False)
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print("This checks whether the improvement is probably real, not just luck.\n")
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"ΔR² mean = {delta_r2_samples.mean():.6f}")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"95% CI   = [{ci_r2[0]:.6f}, {ci_r2[1]:.6f}]")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Interpretation:",
+      # Execute this line as part of the current analysis step.
+      "EA improvement is statistically supported." if ci_r2[0] > 0
+      # Execute this line as part of the current analysis step.
+      else "EA improvement is NOT statistically supported.")
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print()
+
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"ΔMAPE mean = {delta_mape_samples.mean():.4f}%")
+# Print a message or result so the notebook shows useful runtime feedback.
+print(f"95% CI     = [{ci_mape[0]:.4f}%, {ci_mape[1]:.4f}%]")
+# Print a message or result so the notebook shows useful runtime feedback.
+print("Interpretation:",
+      # Execute this line as part of the current analysis step.
+      "EA has statistically lower MAPE." if ci_mape[1] < 0
+      # Execute this line as part of the current analysis step.
+      else "EA MAPE improvement is NOT statistically supported.")
+```
+
+```python
+# --- Cell explanation: this cell performs part of the pipeline ---
+# Import specific tools from IPython.display for use below.
+from IPython.display import display, Markdown
+
+# Compute or store a value in `r2_supported` for use later in the notebook.
+r2_supported = ci_r2[0] > 0
+# Compute or store a value in `mape_supported` for use later in the notebook.
+mape_supported = ci_mape[1] < 0
+
+# Create or update a visual output so the result is easier to inspect.
+display(Markdown(f"""
+## Phase 2 Final Comparison Summary
+
+# Execute this line as part of the current analysis step.
+We compared the **EA-optimized neural network** against the **Phase 1 neural network** on the **same held-out test set**.
+
+### Final metric differences
+# Execute this line as part of the current analysis step.
+- **ΔR² (EA − Phase 1 NN):** **{delta_r2:+.6f}**
+# Execute this line as part of the current analysis step.
+- **ΔMAPE (EA − Phase 1 NN):** **{delta_mape:+.4f}%**
+# Execute this line as part of the current analysis step.
+- **ΔRMSE (EA − Phase 1 NN):** **{delta_rmse:+.4f}**
+# Execute this line as part of the current analysis step.
+- **ΔMAE (EA − Phase 1 NN):** **{delta_mae:+.4f}**
+
+# Execute this line as part of the current analysis step.
+For **R²**, higher is better.  
+# Execute this line as part of the current analysis step.
+For **MAPE**, **RMSE**, and **MAE**, lower is better.
+
+### Statistical validation
+# Execute this line as part of the current analysis step.
+This checks whether the **difference between models** is probably real, not just due to random variation.
+
+# Execute this line as part of the current analysis step.
+- **ΔR² 95% CI:** **[{ci_r2[0]:.6f}, {ci_r2[1]:.6f}]**  
+  # Execute this line as part of the current analysis step.
+  → **{"Improvement is statistically supported" if r2_supported else "Improvement is not statistically supported"}**
+
+# Execute this line as part of the current analysis step.
+- **ΔMAPE 95% CI:** **[{ci_mape[0]:.4f}%, {ci_mape[1]:.4f}%]**  
+  # Execute this line as part of the current analysis step.
+  → **{"MAPE improvement is statistically supported" if mape_supported else "MAPE improvement is not statistically supported"}**
+
+### Interpretation
+# Execute this line as part of the current analysis step.
+- Positive ΔR² → EA performs better  
+# Execute this line as part of the current analysis step.
+- Negative ΔR² → EA performs worse  
+# Execute this line as part of the current analysis step.
+- Negative ΔMAPE → EA has lower error (better)  
+# Execute this line as part of the current analysis step.
+- Positive ΔMAPE → EA has higher error (worse)
+
+### Compute-cost note
+# Execute this line as part of the current analysis step.
+- **EA runtime:** {ea_runtime_sec:.2f} seconds
+# Execute this line as part of the current analysis step.
+- **EA model evaluations:** {ea_evaluations:.0f}
+
+# Execute this line as part of the current analysis step.
+This answers the main Phase 2 question: whether the EA meaningfully changed performance compared to the Phase 1 NN, and whether that change justifies the additional optimization cost.
+# Start a documentation string that explains the block below.
+"""))
+```
+
+---
+#### Discussion
+
+##### What we found
+
+The EA-optimized neural network was compared against the Phase 1 neural network using the same held-out test set (150,000 taxi trips that neither model saw during training or tuning).
+
+The key question was: **Can an Evolutionary Algorithm find better hyperparameters than manual tuning?**
+
+In this experiment, the EA-optimized model **performed worse than the Phase 1 neural network**, with lower R² and higher MAPE on the test set.
+
+---
+
+##### Accuracy vs. compute cost
+
+The EA explored a large search space of learning rates, dropout values, layer sizes, weight decay, and batch sizes. This required training many neural networks (up to 150 evaluations), which took significantly more compute time than the single Phase 1 model.
+
+Despite this additional computation, the EA did not produce a better-performing model.
+
+This highlights an important trade-off:
+
+- More computation does not always lead to better performance  
+- The effectiveness of EA depends heavily on the search space, training budget, and model setup  
+
+---
+
+##### Statistical interpretation
+
+Bootstrap confidence intervals were used to evaluate whether the difference between models was statistically meaningful.
+
+- If the confidence intervals include zero, the difference may be due to random variation  
+- In this case, the results suggest that the EA did not produce a statistically reliable improvement  
+
+---
+
+##### Limitations
+
+- The EA used a fixed 20 training epochs per candidate to stay within the compute budget. With more training, candidates might have been evaluated more accurately.
+- The search space was relatively small (5 hyperparameters, limited layer options). A larger search space might yield better configurations but would require more computation.
+- Results are specific to this dataset (NYC taxi trips, 1M rows). Different datasets may respond differently to EA optimization.
+
+---
+
+#### Conclusion
+
+This notebook demonstrated a complete, reproducible workflow for using a Genetic Algorithm to optimize neural network hyperparameters.
+
+**Key takeaway:** The EA systematically explored the hyperparameter space but **did not improve performance compared to the Phase 1 neural network baseline**, despite significantly higher computational cost.
+
+This result highlights that:
+
+- Optimization methods must be carefully tuned to be effective  
+- More compute does not guarantee better results  
+- Strong baselines can be difficult to outperform  
+
+The results, figures, and statistical validation in this notebook provide a complete and honest evaluation of EA-based optimization for this task.
