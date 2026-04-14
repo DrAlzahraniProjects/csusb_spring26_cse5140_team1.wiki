@@ -5334,6 +5334,8 @@ The results, figures, and statistical validation in this notebook provide a comp
 
 # 🛠️ Phase 3 — Fuzzy Systems Implementation
 
+---
+
 <table>
   <tr>
     <td width="35%" valign="top">
@@ -5356,23 +5358,8 @@ The results, figures, and statistical validation in this notebook provide a comp
 
 ### Phase 3 Flowchart
 
-```text
-[Load Dataset + Reuse Split]
-           ↓
-[Select Key Features (5–8)]
-           ↓
-[Define Membership Functions]
-           ↓
-[Construct Fuzzy Rules]
-           ↓
-[Build Fuzzy Inference System]
-           ↓
-[Validate on Validation Set]
-           ↓
-[Final Test Evaluation (Once)]
-           ↓
-[Interpretability Analysis + H3 Test]
-```
+![Phase3Flowchart](https://github.com/user-attachments/assets/26793c56-d95f-456f-92f5-dea3a970392f)
+
 
    </td>
   </tr>
