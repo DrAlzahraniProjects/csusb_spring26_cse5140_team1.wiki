@@ -1874,7 +1874,7 @@ A carefully tuned MLP on engineered tabular features produces a **measurable and
 
 <h3>Phase 2 Flowchart</h3>
 
-<img alt="Solution diagram" src="https://github.com/user-attachments/assets/7c643ca7-ccb7-4114-b6fb-ad22b417e64c" style="width:100%; max-width:450px; height:auto; display:block; margin:0 auto;"/>
+<img alt="Solution diagram" src="https://github.com/user-attachments/assets/7c643ca7-ccb7-4114-b6fb-ad22b417e64c" style="width:200%; height:auto; display:block; margin:0 auto;"/>
 
 </td>
 </tr>
@@ -5360,7 +5360,7 @@ The results, figures, and statistical validation in this notebook provide a comp
 
 ### Phase 3 Flowchart
 
-<img src="https://github.com/user-attachments/assets/26793c56-d95f-456f-92f5-dea3a970392f" alt="Phase3Flowchart" width="500"/>
+<img src="https://github.com/user-attachments/assets/26793c56-d95f-456f-92f5-dea3a970392f" alt="Phase3Flowchart" height="600"/>
 
    </td>
   </tr>
