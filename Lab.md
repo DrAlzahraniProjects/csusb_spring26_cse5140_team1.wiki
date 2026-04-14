@@ -1842,6 +1842,18 @@ A carefully tuned MLP on engineered tabular features produces a **measurable and
 
 # 🧠 Phase 2 — Evolutionary Algorithms Implementation
 
+<table>
+<tr>
+<td width="35%" valign="top">
+<ol>
+<li>🧠 <a href="#-phase-1--neural-networks-implementation">Phase 1 &mdash; Neural Networks Implementation</a></li>
+<li>📊 <a href="#-phase-2--evolutionary-algorithms-implementation">Phase 2 &mdash; Evolutionary Algorithms Implementation</a></li>
+<li>🛠️ <a href="#phase-3-fuzzy-systems-implementation">Phase 3 &mdash; Fuzzy Systems Implementation</a></li>
+</ol>
+</td>
+</tr>
+</table>
+
 ---
 
 <table>
@@ -5335,6 +5347,18 @@ The results, figures, and statistical validation in this notebook provide a comp
 <a id="phase-3-fuzzy-systems-implementation"></a>
 
 # 🛠️ Phase 3 — Fuzzy Systems Implementation
+<table>
+<tr>
+<td width="35%" valign="top">
+<ol>
+<li>🧠 <a href="#-phase-1--neural-networks-implementation">Phase 1 &mdash; Neural Networks Implementation</a></li>
+<li>📊 <a href="#-phase-2--evolutionary-algorithms-implementation">Phase 2 &mdash; Evolutionary Algorithms Implementation</a></li>
+<li>🛠️ <a href="#phase-3-fuzzy-systems-implementation">Phase 3 &mdash; Fuzzy Systems Implementation</a></li>
+</ol>
+</td>
+</tr>
+</table>
+
 
 ---
 
