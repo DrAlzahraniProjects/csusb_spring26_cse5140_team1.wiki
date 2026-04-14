@@ -5330,62 +5330,76 @@ This result highlights that:
 
 The results, figures, and statistical validation in this notebook provide a complete and honest evaluation of EA-based optimization for this task.
 
+---
+
+# 🛠️ Phase 3 — Fuzzy Systems Implementation
+
 <table>
   <tr>
     <td width="35%" valign="top">
-      <br />
-      <br />
-      <br />
-      <br />
-      <br />
-      <br />
-      <br />
 
-      <h3>Table of Contents</h3>
+### Table of Contents
 
-      <ol>
-        <li>🛠️ <a href="#-phase-3-overview">Phase 3 Overview</a></li>
-        <li>📊 <a href="#-dataset--reproducibility-protocol-phase-3">Dataset &amp; Reproducibility Protocol</a></li>
-        <li>🎯 <a href="#-fuzzy-system-objective">Fuzzy System Objective</a></li>
-        <li>🧩 <a href="#-feature-selection">Feature Selection</a></li>
-        <li>🔺 <a href="#-membership-function-design">Membership Function Design</a></li>
-        <li>🧠 <a href="#-fuzzy-rule-base">Fuzzy Rule Base</a></li>
-        <li>⚙️ <a href="#-fuzzy-inference-system">Fuzzy Inference System</a></li>
-        <li>📈 <a href="#-model-evaluation-phase-3">Model Evaluation</a></li>
-        <li>🧭 <a href="#-interpretability-analysis">Interpretability Analysis</a></li>
-        <li>🧪 <a href="#-hypothesis-h3-test--conclusion">Hypothesis H3 Test &amp; Conclusion</a></li>
-      </ol>
-    </td>
+1. 🛠️ [Phase 3 Overview](#-phase-3-overview)
+2. 📊 [Dataset & Reproducibility Protocol](#-dataset--reproducibility-protocol-phase-3)
+3. 🎯 [Fuzzy System Objective](#-fuzzy-system-objective)
+4. 🧩 [Feature Selection](#-feature-selection)
+5. 🔺 [Membership Function Design](#-membership-function-design)
+6. 🧠 [Fuzzy Rule Base](#-fuzzy-rule-base)
+7. ⚙️ [Fuzzy Inference System](#-fuzzy-inference-system)
+8. 📈 [Model Evaluation](#-model-evaluation-phase-3)
+9. 🧭 [Interpretability Analysis](#-interpretability-analysis)
+10. 🧪 [Hypothesis H3 Test & Conclusion](#-hypothesis-h3-test--conclusion)
 
-    <td width="65%" valign="top" align="center">
-      <h3>Phase 3 Flowchart</h3>
+   </td>
+   <td width="65%" valign="top" align="center">
 
-      <pre>
+### Phase 3 Flowchart
+
+```text
 [Load Dataset + Reuse Split]
-            ↓
+           ↓
 [Select Key Features (5–8)]
-            ↓
+           ↓
 [Define Membership Functions]
-            ↓
+           ↓
 [Construct Fuzzy Rules]
-            ↓
+           ↓
 [Build Fuzzy Inference System]
-            ↓
+           ↓
 [Validate on Validation Set]
-            ↓
+           ↓
 [Final Test Evaluation (Once)]
-            ↓
+           ↓
 [Interpretability Analysis + H3 Test]
-      </pre>
-    </td>
+```
+
+   </td>
   </tr>
 </table>
+
+---
+
+## 🗺️ How This Flowchart Maps to Our Implementation
+
+| Flowchart Block | Lab Section |
+|---|---|
+| Load Dataset + Reuse Split | Dataset & Reproducibility Protocol |
+| Select Features | Feature Selection |
+| Membership Functions | Membership Function Design |
+| Rule Creation | Fuzzy Rule Base |
+| Inference System | Fuzzy Inference System |
+| Validation | Model Evaluation |
+| Final Test | Model Evaluation |
+| Interpretation | Interpretability Analysis + H3 Test |
+
+---
 
 ## 🛠️ Phase 3 Overview
 
 ### 🎯 Objective
 
-In Phase 3, we implement a **Fuzzy Inference System (FIS)** to predict NYC taxi trip duration while prioritizing **interpretability and transparency**.
+In Phase 3, we implement a Fuzzy Inference System (FIS) to predict NYC taxi trip duration while prioritizing interpretability and transparency.
 
 This phase answers:
 
@@ -5394,11 +5408,13 @@ This phase answers:
 
 ### 🧩 Key Idea
 
-- Neural Networks → accuracy-focused
-- Evolutionary Algorithms → optimization-focused
-- Fuzzy Systems → interpretability-focused
+Unlike previous phases:
 
-This phase evaluates whether **human-readable logic** can still produce useful predictions.
+- **Neural Networks** → accuracy-focused
+- **Evolutionary Algorithms** → optimization-focused
+- **Fuzzy Systems** → interpretability-focused
+
+This phase evaluates whether simple, human-readable logic can still produce useful predictions.
 
 ---
 
@@ -5409,12 +5425,12 @@ This phase evaluates whether **human-readable logic** can still produce useful p
 - Use the same **1,000,000 rows**
 - Use the same **SEED = 42**
 - Use the same **70/15/15 split**
-- **Do NOT reshuffle or resplit**
+- **DO NOT** reshuffle or resplit
 
 ### 🚨 Data Leakage Rule
 
-- Train + Validation → system design
-- Test set → **used exactly once at the end**
+- **Train + Validation** → system design
+- **Test set** → used exactly once at the end
 
 ---
 
@@ -5424,15 +5440,16 @@ This phase evaluates whether **human-readable logic** can still produce useful p
 
 The fuzzy system:
 
-- Converts inputs into **linguistic variables**
-- Applies **if–then rules**
+- Converts inputs into linguistic variables
+- Applies if–then rules
 - Produces a predicted trip duration
 
 ### Example Rule
 
-```text
-IF distance is High AND hour is Rush Hour
-THEN duration is Long
+**IF** distance is **High** **AND** hour is **Rush Hour**  
+**THEN** duration is **Long**
+
+---
 
 ## 🧩 Feature Selection
 
@@ -5440,7 +5457,7 @@ THEN duration is Long
 
 Use only:
 
-**5–8 features**
+- **5–8 features**
 
 ### Why This Matters
 
@@ -5460,7 +5477,7 @@ Use:
 
 ### What Are Membership Functions?
 
-They define fuzzy categories:
+They define fuzzy categories such as:
 
 - Low
 - Medium
@@ -5472,7 +5489,15 @@ They define fuzzy categories:
 Distance:
   Low      Medium      High
    /\        /\         /\
+```
 
+### Design Rules
+
+- Cover full range
+- Use simple shapes
+- Document clearly
+
+---
 
 ## 🧠 Fuzzy Rule Base
 
@@ -5581,8 +5606,8 @@ Fuzzy systems trade accuracy for interpretability.
 
 ## 📝 Final Conclusion
 
-Your conclusion must answer:
+Answer:
 
-- Is the fuzzy system useful?
+- Is fuzzy system useful?
 - When should it be used?
 - What trade-offs exist?
