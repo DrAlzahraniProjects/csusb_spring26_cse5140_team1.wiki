@@ -5329,3 +5329,260 @@ This result highlights that:
 - Strong baselines can be difficult to outperform  
 
 The results, figures, and statistical validation in this notebook provide a complete and honest evaluation of EA-based optimization for this task.
+
+<table>
+  <tr>
+    <td width="35%" valign="top">
+      <br />
+      <br />
+      <br />
+      <br />
+      <br />
+      <br />
+      <br />
+
+      <h3>Table of Contents</h3>
+
+      <ol>
+        <li>🛠️ <a href="#-phase-3-overview">Phase 3 Overview</a></li>
+        <li>📊 <a href="#-dataset--reproducibility-protocol-phase-3">Dataset &amp; Reproducibility Protocol</a></li>
+        <li>🎯 <a href="#-fuzzy-system-objective">Fuzzy System Objective</a></li>
+        <li>🧩 <a href="#-feature-selection">Feature Selection</a></li>
+        <li>🔺 <a href="#-membership-function-design">Membership Function Design</a></li>
+        <li>🧠 <a href="#-fuzzy-rule-base">Fuzzy Rule Base</a></li>
+        <li>⚙️ <a href="#-fuzzy-inference-system">Fuzzy Inference System</a></li>
+        <li>📈 <a href="#-model-evaluation-phase-3">Model Evaluation</a></li>
+        <li>🧭 <a href="#-interpretability-analysis">Interpretability Analysis</a></li>
+        <li>🧪 <a href="#-hypothesis-h3-test--conclusion">Hypothesis H3 Test &amp; Conclusion</a></li>
+      </ol>
+    </td>
+
+    <td width="65%" valign="top" align="center">
+      <h3>Phase 3 Flowchart</h3>
+
+      <pre>
+[Load Dataset + Reuse Split]
+            ↓
+[Select Key Features (5–8)]
+            ↓
+[Define Membership Functions]
+            ↓
+[Construct Fuzzy Rules]
+            ↓
+[Build Fuzzy Inference System]
+            ↓
+[Validate on Validation Set]
+            ↓
+[Final Test Evaluation (Once)]
+            ↓
+[Interpretability Analysis + H3 Test]
+      </pre>
+    </td>
+  </tr>
+</table>
+
+## 🛠️ Phase 3 Overview
+
+### 🎯 Objective
+
+In Phase 3, we implement a **Fuzzy Inference System (FIS)** to predict NYC taxi trip duration while prioritizing **interpretability and transparency**.
+
+This phase answers:
+
+- **RQ4:** Can a fuzzy system produce competitive predictive results while offering superior interpretability?
+- **H3:** Fuzzy systems trade a small amount of accuracy for significantly greater interpretability.
+
+### 🧩 Key Idea
+
+- Neural Networks → accuracy-focused
+- Evolutionary Algorithms → optimization-focused
+- Fuzzy Systems → interpretability-focused
+
+This phase evaluates whether **human-readable logic** can still produce useful predictions.
+
+---
+
+## 📊 Dataset & Reproducibility Protocol (Phase 3)
+
+### 🔒 Required Rules
+
+- Use the same **1,000,000 rows**
+- Use the same **SEED = 42**
+- Use the same **70/15/15 split**
+- **Do NOT reshuffle or resplit**
+
+### 🚨 Data Leakage Rule
+
+- Train + Validation → system design
+- Test set → **used exactly once at the end**
+
+---
+
+## 🎯 Fuzzy System Objective
+
+### What the Model Does
+
+The fuzzy system:
+
+- Converts inputs into **linguistic variables**
+- Applies **if–then rules**
+- Produces a predicted trip duration
+
+### Example Rule
+
+```text
+IF distance is High AND hour is Rush Hour
+THEN duration is Long
+
+## 🧩 Feature Selection
+
+### 🚨 Requirement
+
+Use only:
+
+**5–8 features**
+
+### Why This Matters
+
+- Too many features → rule explosion
+- Too few features → weak model
+
+### ✅ Strategy
+
+Use:
+
+- Phase 1 feature importance
+- Domain reasoning
+
+---
+
+## 🔺 Membership Function Design
+
+### What Are Membership Functions?
+
+They define fuzzy categories:
+
+- Low
+- Medium
+- High
+
+### Example
+
+```text
+Distance:
+  Low      Medium      High
+   /\        /\         /\
+
+
+## 🧠 Fuzzy Rule Base
+
+### What Is a Rule?
+
+**IF** distance is **Low** **AND** hour is **Off-Peak**  
+**THEN** duration is **Short**
+
+### Requirements
+
+- Interpretable
+- Logical
+- Documented
+
+### ⚠️ Constraints
+
+- Avoid too many rules
+- Avoid contradictions
+
+---
+
+## ⚙️ Fuzzy Inference System
+
+### Components
+
+- Fuzzification
+- Rule evaluation
+- Aggregation
+- Defuzzification
+
+### Expected Behavior
+
+- Smooth predictions
+- Human-readable reasoning
+
+---
+
+## 📈 Model Evaluation (Phase 3)
+
+### Protocol
+
+- Validation → tuning
+- Test → final evaluation (once)
+
+### Metrics
+
+- R²
+- RMSE
+- MAE
+- MAPE
+
+### 🚨 Important
+
+Final comparison must emphasize:
+
+- R²
+- MAPE
+
+---
+
+## 🧭 Interpretability Analysis
+
+### 🔑 Most Important Section
+
+Measure:
+
+- Number of rules
+- Rule complexity
+- Feature usage
+- Coverage
+
+### Goal
+
+Explain:
+
+- How predictions are made
+- Which features matter
+
+---
+
+## 🧪 Hypothesis H3 Test & Conclusion
+
+### H3 Definition
+
+Fuzzy systems trade accuracy for interpretability.
+
+### Comparison
+
+- Phase 1 NN
+- Phase 2 EA
+- Phase 3 Fuzzy
+
+### Interpretation
+
+#### ✅ H3 Supported
+
+- Slight accuracy drop
+- High interpretability
+
+#### ⚠️ H3 Not Supported
+
+- Large accuracy loss
+- Weak interpretability
+
+---
+
+## 📝 Final Conclusion
+
+Your conclusion must answer:
+
+- Is the fuzzy system useful?
+- When should it be used?
+- What trade-offs exist?
