@@ -8,7 +8,7 @@
 <ol>
 <li>🧠 <a href="#-phase-1--neural-networks-implementation">Phase 1 &mdash; Neural Networks Implementation</a></li>
 <li>📊 <a href="#-phase-2--evolutionary-algorithms-implementation">Phase 2 &mdash; Evolutionary Algorithms Implementation</a></li>
-<li>🛠️ <a href="#-phase-3--fuzzy-systems-implementation">Phase 3 &mdash; Fuzzy Systems Implementation</a></li>
+<li>🛠️ <a href="#phase-3-fuzzy-systems-implementation">Phase 3 &mdash; Fuzzy Systems Implementation</a></li>
 </ol>
 </td>
 </tr>
@@ -5332,6 +5332,8 @@ The results, figures, and statistical validation in this notebook provide a comp
 
 ---
 
+<a id="phase-3-fuzzy-systems-implementation"></a>
+
 # 🛠️ Phase 3 — Fuzzy Systems Implementation
 
 ---
@@ -5358,8 +5360,7 @@ The results, figures, and statistical validation in this notebook provide a comp
 
 ### Phase 3 Flowchart
 
-![Phase3Flowchart](https://github.com/user-attachments/assets/26793c56-d95f-456f-92f5-dea3a970392f)
-
+<img src="https://github.com/user-attachments/assets/26793c56-d95f-456f-92f5-dea3a970392f" alt="Phase3Flowchart" width="500"/>
 
    </td>
   </tr>
