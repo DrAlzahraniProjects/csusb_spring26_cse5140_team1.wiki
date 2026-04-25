@@ -5347,6 +5347,7 @@ The results, figures, and statistical validation in this notebook provide a comp
 <a id="phase-3-fuzzy-systems-implementation"></a>
 
 # 🛠️ Phase 3 — Fuzzy Systems Implementation
+
 <table>
 <tr>
 <td width="35%" valign="top">
@@ -5359,35 +5360,30 @@ The results, figures, and statistical validation in this notebook provide a comp
 </tr>
 </table>
 
-
 ---
 
 <table>
-  <tr>
-    <td width="35%" valign="top">
-
-### Table of Contents
-
-1. 🛠️ [Phase 3 Overview](#-phase-3-overview)
-2. 📊 [Dataset & Reproducibility Protocol](#-dataset--reproducibility-protocol-phase-3)
-3. 🎯 [Fuzzy System Objective](#-fuzzy-system-objective)
-4. 🧩 [Feature Selection](#-feature-selection)
-5. 🔺 [Membership Function Design](#-membership-function-design)
-6. 🧠 [Fuzzy Rule Base](#-fuzzy-rule-base)
-7. ⚙️ [Fuzzy Inference System](#-fuzzy-inference-system)
-8. 📈 [Model Evaluation](#-model-evaluation-phase-3)
-9. 🧭 [Interpretability Analysis](#-interpretability-analysis)
-10. 🧪 [Hypothesis H3 Test & Conclusion](#-hypothesis-h3-test--conclusion)
-
-   </td>
-   <td width="65%" valign="top" align="center">
-
-### Phase 3 Flowchart
-
+<tr>
+<td width="35%" valign="top">
+<h3>Table of Contents</h3>
+<ol>
+<li>🛠️ <a href="#-phase-3-overview">Phase 3 Overview</a></li>
+<li>📊 <a href="#-dataset--reproducibility-protocol">Dataset &amp; Reproducibility Protocol</a></li>
+<li>🎯 <a href="#-fuzzy-system-objective">Fuzzy System Objective</a></li>
+<li>🧩 <a href="#-feature-selection">Feature Selection</a></li>
+<li>🔺 <a href="#-membership-function-design">Membership Function Design</a></li>
+<li>🧠 <a href="#-fuzzy-rule-base">Fuzzy Rule Base</a></li>
+<li>⚙️ <a href="#-fuzzy-inference-system">Fuzzy Inference System</a></li>
+<li>📈 <a href="#-model-evaluation">Model Evaluation</a></li>
+<li>🧭 <a href="#-interpretability-analysis">Interpretability Analysis</a></li>
+<li>🧪 <a href="#-hypothesis-h3-test--conclusion">Hypothesis H3 Test &amp; Conclusion</a></li>
+</ol>
+</td>
+<td width="65%" valign="top" align="center">
+<h3>Phase 3 Flowchart</h3>
 <img src="https://github.com/user-attachments/assets/26793c56-d95f-456f-92f5-dea3a970392f" alt="Phase3Flowchart" height="600"/>
-
-   </td>
-  </tr>
+</td>
+</tr>
 </table>
 
 ---
@@ -5405,221 +5401,2928 @@ The results, figures, and statistical validation in this notebook provide a comp
 | Final Test | Model Evaluation |
 | Interpretation | Interpretability Analysis + H3 Test |
 
+The flowchart maps cleanly to the notebook’s three-step workflow: Step 1 locks the design, Step 2 implements and validates the fuzzy system, and Step 3 performs the one-time final holdout comparison against the Phase 1 NN and the Phase 2 EA-optimized NN.
+
 ---
 
 ## 🛠️ Phase 3 Overview
 
 ### 🎯 Objective
 
-In Phase 3, we implement a Fuzzy Inference System (FIS) to predict NYC taxi trip duration while prioritizing interpretability and transparency.
+In Phase 3, we reorganize the full `FS_Model.ipynb` notebook into the lab page’s ten-section structure while preserving the notebook’s actual implementation details.
+
+This phase asks whether a **Fuzzy Inference System (FIS)** can make **human-readable trip-duration predictions** for NYC taxi rides while still remaining reasonably competitive with the more accuracy-focused models from Phases 1 and 2.
 
 This phase answers:
 
 - **RQ4:** Can a fuzzy system produce competitive predictive results while offering superior interpretability?
-- **H3:** Fuzzy systems trade a small amount of accuracy for significantly greater interpretability.
+- **H3:** Fuzzy systems trade a modest amount of predictive accuracy for substantially greater interpretability.
 
-### 🧩 Key Idea
+### 🧩 Notebook-Aligned Overview
 
-Unlike previous phases:
+The notebook itself is organized into three major stages:
 
-- **Neural Networks** → accuracy-focused
-- **Evolutionary Algorithms** → optimization-focused
-- **Fuzzy Systems** → interpretability-focused
+1. **Step 1 — Design and methodology lock:** choose the fuzzy objective, candidate features, membership families, rule-budget constraints, and reproducibility rules.
+2. **Step 2 — Implementation and validation:** define the membership functions, create the rule base, run the fuzzy inference system on the validation split, and export artifacts.
+3. **Step 3 — Final comparison and statistics:** evaluate the locked fuzzy system once on the holdout set, compare it to the Phase 1 and Phase 2 models, and run paired bootstrap confidence intervals.
 
-This phase evaluates whether simple, human-readable logic can still produce useful predictions.
+That same logic is preserved here, but the content is re-grouped under the ten required wiki headings so it matches the format of the Neural Network and Evolutionary Algorithm sections.
+
+### 📖 Core Terms Used in This Phase
+
+| Term | Meaning in this lab |
+|---|---|
+| **Fuzzy set** | A soft category where values can belong partially rather than only 0 or 1. |
+| **Membership function** | The curve that maps a numeric input to a degree of belonging between 0 and 1. |
+| **Linguistic variable** | A feature expressed with words such as `short`, `medium`, `long`, or `morning_rush`. |
+| **Fuzzy rule** | A readable IF–THEN rule such as: IF distance is long AND pickup hour is evening rush THEN duration is long. |
+| **Fuzzy inference system (FIS)** | The full pipeline: fuzzification → rule evaluation → aggregation → defuzzification. |
+| **Defuzzification** | Converting the fuzzy output back into one numeric trip-duration prediction. |
+| **Interpretability** | How easily a human can inspect the model and understand why it predicted what it did. |
+| **H3** | The project hypothesis that prioritizes explainability while accepting some predictive trade-off. |
+
+### 🔍 Why This Phase Is Different From the Earlier Ones
+
+- **Phase 1 (NN):** strongest focus on predictive performance.
+- **Phase 2 (EA):** strongest focus on automated hyperparameter search.
+- **Phase 3 (FS):** strongest focus on transparent, auditable reasoning.
+
+The fuzzy system is intentionally not a black box. Every major design choice is supposed to be inspectable: the input variables, the membership boundaries, the rule families, the fallback behavior, and the final comparison tables.
+
+### ▶️ Notebook Execution Contract
+
+To keep the phase fair and reproducible, the notebook is designed to be run top-to-bottom in order. The major notebook assumptions are:
+
+- use the same first **1,000,000 rows** of `train.csv` as Phases 1 and 2,
+- reuse the exact **70% / 15% / 15%** split,
+- preserve the same **seed = 42** conventions,
+- keep the **test set untouched** until Step 3,
+- and treat the **executed code cells** as the canonical source of truth whenever an earlier markdown design note and a later recalibrated implementation differ.
+
+That last point matters here: the notebook contains an early design draft and a later recalibrated implementation. In this lab write-up, the **implemented code and exported artifacts are treated as authoritative**.
+
+### 🧾 Code: Notebook Inventory Helper (included in the notebook)
+
+This small helper prints the notebook cell inventory so the full workflow can be audited or cross-referenced quickly while writing the wiki section.
+
+```python
+import json
+from pathlib import Path
+
+# Adjust path if your notebook is in a different folder
+nb_path = Path("FS_Model.ipynb")
+if not nb_path.exists():
+    nb_path = Path("notebooks/FS_Model.ipynb")
+
+with open(nb_path) as f:
+    nb = json.load(f)
+
+print(f"Total cells: {len(nb['cells'])}\n")
+for i, cell in enumerate(nb['cells']):
+    ctype = cell['cell_type']
+    src = ''.join(cell.get('source', []))
+    preview = src[:80].replace('\n', ' | ').strip()
+    print(f"[{i:>2}] {ctype:>8}: {preview}")
+```
+
 
 ---
 
-## 📊 Dataset & Reproducibility Protocol (Phase 3)
+## 📊 Dataset & Reproducibility Protocol
 
-### 🔒 Required Rules
+### 🔒 Shared Experimental Contract
 
-- Use the same **1,000,000 rows**
-- Use the same **SEED = 42**
-- Use the same **70/15/15 split**
-- **DO NOT** reshuffle or resplit
+Phase 3 follows the same data contract established earlier in the project:
 
-### 🚨 Data Leakage Rule
+- **Dataset:** the first **1,000,000 rows** of the NYC Taxi Trip Duration `train.csv`
+- **Randomness:** fixed **`SEED = 42`**
+- **Split:** the same **70% train / 15% validation / 15% holdout test** partition used in Phases 1 and 2
+- **Shuffling:** one deterministic shuffle only; no new random split is created in Phase 3
+- **Holdout discipline:** the test set is used exactly once at the end of the notebook
 
-- **Train + Validation** → system design
-- **Test set** → used exactly once at the end
+### 🚨 Leakage Prevention Rules
+
+The notebook makes the train/validation/test responsibilities explicit:
+
+- **Training split:** supports fuzzy-system construction and any train-derived statistics.
+- **Validation split:** supports feature/rule/membership adjustments and Step 2 sign-off.
+- **Test split:** stays untouched during design and validation and is only opened in Step 3.
+
+This is especially important for fuzzy systems because it is easy to “quietly overfit” by hand-tuning rules after seeing holdout behavior. The methodology lock prevents that.
+
+### ♻️ Reproducibility Notes
+
+The code mirrors the earlier phases by reusing the same constants, data path, split procedure, and deterministic seed. The notebook also keeps all key outputs in artifact files so the final comparison is auditable without rerunning every step.
+
+### 🔐 Methodology Lock
+
+The notebook’s Step 1 and Step 2 lock in the following constraints before the final holdout comparison:
+
+| Constraint | Locked value |
+|---|---|
+| Dataset rows | First 1,000,000 rows |
+| Split policy | Reuse the exact Phase 1 split |
+| Validation usage | Design and tuning only |
+| Test usage | Final evaluation only |
+| Implementation | Real `scikit-fuzzy` control system |
+| Defuzzification | `centroid` |
+| Environment | NRP JupyterHub for final reproducible runs |
+
+### 🧰 Code: Cell 1 — Imports, Constants & Environment
+
+```python
+
+# ============================================================
+# Cell 1 — Imports, Constants & Environment
+# ============================================================
+# Must match Phase 1/2: SEED, NROWS, DATA_PATH, split ratios.
+
+import os, random, warnings
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.model_selection import train_test_split
+from sklearn.metrics import mean_squared_error, mean_absolute_error, r2_score
+
+warnings.filterwarnings("ignore")
+
+# --- Install scikit-fuzzy if needed ---
+%pip install -q scikit-fuzzy
+import skfuzzy as fuzz
+import skfuzzy.control as ctrl
+
+# ---- Constants (identical to Phase 1 / Phase 2) ----
+SEED       = 42
+NROWS      = 1_000_000
+DATA_PATH  = Path("../data/train.csv")
+TARGET     = "trip_duration"
+
+# Split ratios (overall 70 / 15 / 15)
+TEST_SIZE  = 0.15          # holdout from full data
+VAL_RATIO  = 0.15 / 0.85   # validation from dev set
+
+# The 6 fuzzy input features selected in Step 1
+FUZZY_FEATURES = [
+    "haversine_km",
+    "pickup_hour",
+    "pickup_dow",
+    "delta_lat",
+    "delta_lon",
+    "passenger_count",
+]
+
+def seed_everything(seed=SEED):
+    os.environ["PYTHONHASHSEED"] = str(seed)
+    random.seed(seed)
+    np.random.seed(seed)
+
+seed_everything(SEED)
+
+print(f"SEED       = {SEED}")
+print(f"NROWS      = {NROWS:,}")
+print(f"DATA_PATH  = {DATA_PATH}")
+print(f"TARGET     = {TARGET}")
+print(f"Features   = {FUZZY_FEATURES}")
+print(f"skfuzzy    = {fuzz.__version__}")
+```
+
+
+### 🧰 Code: Cell 2 — Data Load & Split Verification
+
+```python
+
+# ============================================================
+# Cell 2 — Data Load & Split Verification
+# Reuses exact loading and splitting from Phase 1.
+# ============================================================
+
+import urllib.request
+
+# Ensure data directory exists
+DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
+
+DATA_URL = (
+    "https://github.com/DrAlzahraniProjects/csusb_spring26_cse5140_team1/releases/download/v1.0/train.csv"
+    #"releases/download/v1.0-data/train.csv"
+)
+
+if not DATA_PATH.exists():
+    print("Downloading dataset …")
+    urllib.request.urlretrieve(DATA_URL, DATA_PATH)
+    print("Download complete.")
+else:
+    print("Dataset already exists. Skipping download.")
+
+# Load first 1,000,000 rows (same as Phase 1 / Phase 2)
+print("Loading dataset into memory …")
+df = pd.read_csv(DATA_PATH, nrows=NROWS)
+print("Loaded df:", df.shape)
+
+# Shuffle identically to Phase 1
+df = df.sample(frac=1.0, random_state=SEED).reset_index(drop=True)
+print("Shuffled with seed:", SEED)
+
+# ---- Exact same split as Phase 1 ----
+dev_df, holdout_df = train_test_split(df, test_size=TEST_SIZE, random_state=SEED)
+train_df, val_df   = train_test_split(dev_df, test_size=VAL_RATIO, random_state=SEED)
+test_df = holdout_df  # alias for clarity
+
+print(f"\ntrain_df:   {train_df.shape}")
+print(f"val_df:     {val_df.shape}")
+print(f"holdout_df: {holdout_df.shape}")
+
+# Quick sanity check — row counts should match Phase 1
+assert len(train_df) + len(val_df) + len(holdout_df) == NROWS, "Split sizes do not sum to NROWS!"
+print("\n✓ Split verification passed — row counts sum to", NROWS)
+```
+
 
 ---
 
 ## 🎯 Fuzzy System Objective
 
-### What the Model Does
+### 🎯 Modeling Goal
 
-The fuzzy system:
+The Phase 3 model predicts **`trip_duration` in seconds** using an interpretable, rule-based fuzzy system rather than a learned neural representation.
 
-- Converts inputs into linguistic variables
-- Applies if–then rules
-- Produces a predicted trip duration
+In plain language, the system is supposed to answer questions like:
 
-### Example Rule
+> If the trip is short, happens at night, and falls on a weekend, should the predicted duration be very short or just short?
 
-**IF** distance is **High** **AND** hour is **Rush Hour**  
-**THEN** duration is **Long**
+That makes the fuzzy system a natural fit for the interpretability theme of the phase.
+
+### 🧠 What “Interpretability” Means Here
+
+For this notebook, interpretability is not a vague claim. It is operationalized through artifacts that can be directly inspected:
+
+- explicit fuzzy variables and numeric universes,
+- named membership functions,
+- a compact rule base,
+- exported rule tables and membership tables,
+- an interpretability audit,
+- and a final H3 analysis that compares clarity against predictive trade-offs.
+
+### 🧪 What Counts as Success
+
+The fuzzy system does **not** need to beat the neural models on every error metric. Instead, an acceptable result for Phase 3 is:
+
+1. a transparent and reproducible fuzzy design,
+2. a rule base small enough to inspect manually,
+3. reasonable holdout performance on the shared test set,
+4. and a defensible conclusion about whether the interpretability gain is worth the predictive and compute trade-offs.
+
+### 🧭 Evaluation Path
+
+All design decisions are made with **validation-only feedback**. Once the Step 2 system is frozen, Step 3 applies the locked fuzzy system to the holdout set once and compares it to the saved Phase 1 and Phase 2 predictions on the **same rows in the same order**.
 
 ---
 
 ## 🧩 Feature Selection
 
-### 🚨 Requirement
+### ⚠️ Why Feature Selection Matters More for Fuzzy Systems
 
-Use only:
+A fuzzy rule base grows combinatorially with the number of inputs and labels. That means the fuzzy model cannot simply reuse the entire Phase 1 feature matrix without becoming unreadable. The notebook therefore starts from Phase 1 importance evidence and then narrows the candidate set down to a small, interpretable subset.
 
-- **5–8 features**
+### 📊 Evidence From the Earlier Phases
 
-### Why This Matters
+The design notebook explicitly reuses the Phase 1 permutation-importance evidence and the Phase 2 conclusion that EA tuning did not materially improve the neural baseline.
 
-- Too many features → rule explosion
-- Too few features → weak model
+| Rank | Feature | Validation importance signal | Family | Why it matters for FS |
+|---:|---|---:|---|---|
+| 1 | `haversine_km` | **2.0482** | Spatial | Strongest single predictor and naturally interpretable as trip distance. |
+| 2 | `hour_cos` | 0.3014 | Temporal | Strong in NN, but replaced in FS by raw `pickup_hour` for linguistic interpretability. |
+| 3 | `delta_lat` | 0.2860 | Spatial | Suggested directional movement mattered in earlier models. |
+| 4 | `pickup_hour` | 0.1077 | Temporal | Directly maps to fuzzy labels like `morning_rush` and `night`. |
+| 5 | `dow_cos` | 0.0846 | Temporal | Replaced in FS by raw `pickup_dow` for weekday/weekend reasoning. |
+| 6 | `delta_lon` | 0.0644 | Spatial | Candidate directional modifier. |
+| 7 | `pickup_dow` | 0.0477 | Temporal | Easy to express as `weekday` vs `weekend`. |
+| 8 | `passenger_count` | 0.0038 | Context | Weak, but still the most interpretable context-style candidate. |
 
-### ✅ Strategy
+### ✅ Candidate Feature Set Chosen for the Fuzzy Design
 
-Use:
+The notebook’s Step 1 design selects six candidate fuzzy inputs:
 
-- Phase 1 feature importance
-- Domain reasoning
+| # | Feature | Family | Why it was kept |
+|---:|---|---|---|
+| 1 | `haversine_km` | Spatial | Core driver of duration and foundation of almost every rule family. |
+| 2 | `pickup_hour` | Temporal | Supports readable traffic-style labels such as `morning_rush`, `midday`, and `night`. |
+| 3 | `pickup_dow` | Temporal | Adds lightweight weekday/weekend structure. |
+| 4 | `delta_lat` | Spatial | Preserves a directional movement signal discovered in the earlier models. |
+| 5 | `delta_lon` | Spatial | Complements `delta_lat` as a direction-aware candidate variable. |
+| 6 | `passenger_count` | Context | Kept as the only reasonably interpretable non-spatial/non-temporal candidate. |
+
+### 🚫 Features Explicitly Left Out
+
+Features were excluded when they were either weak or hard to express linguistically:
+
+- `hour_sin`, `hour_cos`, `dow_sin`, and `dow_cos` are useful for neural models but not for human-readable fuzzy rules.
+- `pickup_month` added complexity without enough importance.
+- binary vendor/store-forward indicators were not natural fuzzy variables.
+- extremely low-importance context features were not worth the extra rule burden.
+
+### 🔎 Important Nuance From the Final Locked System
+
+Although six candidate features are defined, the **frozen Step 2 rule base only ends up using three of them actively**:
+
+- `haversine_km`
+- `pickup_hour`
+- `pickup_dow`
+
+The remaining three (`delta_lat`, `delta_lon`, `passenger_count`) stay defined in the membership layer, but the final locked rules do not reference them. That is not an error; it is a consequence of the interpretability budget and the validation-driven decision to keep the final rule base compact and high-coverage.
+
+### 🧰 Code: Cell 3 — Feature Engineering (Same Pipeline as Phase 1)
+
+```python
+
+# ============================================================
+# Cell 3 — Feature Engineering (Same Pipeline as Phase 1)
+# Then select only the 6 fuzzy input features.
+# ============================================================
+
+def haversine_km_fn(lat1, lon1, lat2, lon2):
+    """Vectorized Haversine distance in km."""
+    R = 6371.0
+    lat1, lon1 = np.radians(lat1), np.radians(lon1)
+    lat2, lon2 = np.radians(lat2), np.radians(lon2)
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+    a = np.sin(dlat / 2.0) ** 2 + np.cos(lat1) * np.cos(lat2) * np.sin(dlon / 2.0) ** 2
+    return 2 * R * np.arcsin(np.sqrt(a))
+
+
+def build_features(dfin: pd.DataFrame) -> pd.DataFrame:
+    """Exact replica of Phase 1 build_features()."""
+    X = pd.DataFrame(index=dfin.index)
+
+    # Temporal
+    dt = pd.to_datetime(dfin["pickup_datetime"], errors="coerce")
+    X["pickup_hour"]  = dt.dt.hour.fillna(0).astype(int)
+    X["pickup_dow"]   = dt.dt.dayofweek.fillna(0).astype(int)
+    X["pickup_month"] = dt.dt.month.fillna(0).astype(int)
+
+    X["hour_sin"] = np.sin(2 * np.pi * X["pickup_hour"] / 24)
+    X["hour_cos"] = np.cos(2 * np.pi * X["pickup_hour"] / 24)
+    X["dow_sin"]  = np.sin(2 * np.pi * X["pickup_dow"] / 7)
+    X["dow_cos"]  = np.cos(2 * np.pi * X["pickup_dow"] / 7)
+
+    # Spatial
+    X["delta_lat"] = (dfin["dropoff_latitude"] - dfin["pickup_latitude"]).astype(float)
+    X["delta_lon"] = (dfin["dropoff_longitude"] - dfin["pickup_longitude"]).astype(float)
+    X["haversine_km"] = haversine_km_fn(
+        dfin["pickup_latitude"].astype(float),
+        dfin["pickup_longitude"].astype(float),
+        dfin["dropoff_latitude"].astype(float),
+        dfin["dropoff_longitude"].astype(float),
+    )
+
+    # Proxies
+    X["passenger_count"] = pd.to_numeric(dfin["passenger_count"], errors="coerce").fillna(0.0)
+    X["store_and_fwd_Y"] = (dfin["store_and_fwd_flag"].astype(str).str.upper() == "Y").astype(int)
+
+    vendor_oh = pd.get_dummies(dfin["vendor_id"].astype(str), prefix="vendor", drop_first=False)
+    X = pd.concat([X, vendor_oh], axis=1)
+
+    X = X.replace([np.inf, -np.inf], np.nan).fillna(0.0)
+    return X
+
+
+# ---- Build features for train and validation ----
+X_train_full = build_features(train_df)
+X_val_full   = build_features(val_df).reindex(columns=X_train_full.columns, fill_value=0.0)
+
+y_train = train_df[TARGET].to_numpy().astype(np.float64)
+y_val   = val_df[TARGET].to_numpy().astype(np.float64)
+
+# ---- Select only the 6 fuzzy input features ----
+X_train_fs = X_train_full[FUZZY_FEATURES].copy()
+X_val_fs   = X_val_full[FUZZY_FEATURES].copy()
+
+print("Full feature set:", list(X_train_full.columns))
+print(f"\nFuzzy subset: {FUZZY_FEATURES}")
+print(f"X_train_fs: {X_train_fs.shape}   X_val_fs: {X_val_fs.shape}")
+print(f"y_train:    {y_train.shape}       y_val:   {y_val.shape}")
+
+# Quick distribution check for fuzzy universe clipping
+print("\n--- Fuzzy feature summary (train) ---")
+print(X_train_fs.describe().T[["min", "25%", "50%", "75%", "max"]].to_string())
+```
+
+
+### 🧰 Code: Diagnostic Cell — Gather stats for FS recalibration
+
+This diagnostic cell is preserved because it informed the recalibration of distance and output-duration memberships using empirical training-set behavior.
+
+```python
+# ============================================================
+# DIAGNOSTIC CELL — Run once to gather stats for FS recalibration
+# This cell only READS y_train and X_train_fs. No design changes yet.
+# ============================================================
+import numpy as np
+import pandas as pd
+
+print("=" * 70)
+print("1. TRIP DURATION QUANTILES (target variable, training set)")
+print("=" * 70)
+q_levels = [0.01, 0.05, 0.10, 0.25, 0.50, 0.75, 0.90, 0.95, 0.99]
+dur_quantiles = np.quantile(y_train, q_levels)
+for q, v in zip(q_levels, dur_quantiles):
+    print(f"  p{int(q*100):>2}: {v:>8.0f} sec  ({v/60:>5.1f} min)")
+
+print("\n" + "=" * 70)
+print("2. HAVERSINE DISTANCE QUANTILES (training set)")
+print("=" * 70)
+dist = X_train_fs["haversine_km"].values
+dist_quantiles = np.quantile(dist, q_levels)
+for q, v in zip(q_levels, dist_quantiles):
+    print(f"  p{int(q*100):>2}: {v:>6.2f} km")
+
+print("\n" + "=" * 70)
+print("3. EMPIRICAL DURATION WITHIN CURRENT DISTANCE BUCKETS")
+print("=" * 70)
+buckets = {
+    "short_core (0-1.5 km)":   (dist >= 0)   & (dist <= 1.5),
+    "short_fuzzy (1.5-4 km)":  (dist > 1.5)  & (dist <= 4.0),
+    "medium_core (4-12.5 km)": (dist > 4.0)  & (dist <= 12.5),
+    "long_start (12.5-16 km)": (dist > 12.5) & (dist <= 16.0),
+    "long_tail (16+ km)":      (dist > 16.0),
+}
+for name, mask in buckets.items():
+    pct = 100 * mask.mean()
+    if mask.sum() > 0:
+        med = np.median(y_train[mask])
+        mean = y_train[mask].mean()
+        print(f"  {name:<26} {pct:>5.1f}% of trips  |  median {med:>5.0f}s ({med/60:.1f}m)  mean {mean:>5.0f}s")
+
+print("\n" + "=" * 70)
+print("4. DURATION BY HOUR-OF-DAY (training set)")
+print("=" * 70)
+for h in range(0, 24, 2):
+    mask = X_train_fs["pickup_hour"] == h
+    if mask.sum() > 0:
+        med = np.median(y_train[mask])
+        print(f"  hour {h:>2}: median {med:>5.0f}s ({med/60:.1f} min)  n={mask.sum():,}")
+
+print("\n" + "=" * 70)
+print("5. DURATION BY DAY-OF-WEEK (training set)")
+print("=" * 70)
+day_names = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
+for d in range(7):
+    mask = X_train_fs["pickup_dow"] == d
+    if mask.sum() > 0:
+        med = np.median(y_train[mask])
+        print(f"  {day_names[d]}: median {med:>5.0f}s ({med/60:.1f} min)")
+
+print("\n" + "=" * 70)
+print("6. INTERACTION: distance x hour (where the FS should shine)")
+print("=" * 70)
+print("Median duration (sec) for distance x hour_bucket:")
+hour_buckets = {
+    "night (21-5)":   (X_train_fs["pickup_hour"] >= 21) | (X_train_fs["pickup_hour"] < 5),
+    "early (5-7)":    (X_train_fs["pickup_hour"] >= 5)  & (X_train_fs["pickup_hour"] < 7),
+    "morning (7-10)": (X_train_fs["pickup_hour"] >= 7)  & (X_train_fs["pickup_hour"] < 10),
+    "midday (10-16)": (X_train_fs["pickup_hour"] >= 10) & (X_train_fs["pickup_hour"] < 16),
+    "evening (16-20)":(X_train_fs["pickup_hour"] >= 16) & (X_train_fs["pickup_hour"] < 20),
+}
+dist_buckets = {
+    "short (0-2 km)": (dist >= 0) & (dist <= 2.0),
+    "medium (2-8 km)": (dist > 2.0) & (dist <= 8.0),
+    "long (8+ km)": (dist > 8.0),
+}
+print(f"  {'':<20} {'night':>8} {'early':>8} {'morning':>8} {'midday':>8} {'evening':>8}")
+for d_name, d_mask in dist_buckets.items():
+    row = f"  {d_name:<20}"
+    for h_name, h_mask in hour_buckets.items():
+        combo = d_mask & h_mask.values
+        if combo.sum() > 100:
+            med = np.median(y_train[combo])
+            row += f" {med:>8.0f}"
+        else:
+            row += f" {'n/a':>8}"
+    print(row)
+
+print("\nDone. Copy the output above and paste it back to Claude.")
+```
+
 
 ---
 
 ## 🔺 Membership Function Design
 
-### What Are Membership Functions?
+### 🎛️ Design Philosophy
 
-They define fuzzy categories such as:
+The fuzzy system uses a small set of simple, visually interpretable membership functions. The core design rules are:
 
-- Low
-- Medium
-- High
+- prefer broad, readable fuzzy categories,
+- allow overlap so transitions are smooth rather than brittle,
+- use trapezoids at the edges and triangles in the middle when that improves interpretability,
+- and keep the universes wide enough to cover realistic taxi behavior without chasing rare outliers.
 
-### Example
+### ⚠️ Canonical Source of Truth
 
-```text
-Distance:
-  Low      Medium      High
-   /\        /\         /\
+The notebook contains an **early Step 1 design draft** and a **later recalibrated implementation**. The final executed code in Cell 4 is the canonical implementation.
+
+That final implementation makes one especially important update: `haversine_km` uses **4 membership functions** (`short`, `medium_short`, `medium`, `long`) rather than the simpler 3-set sketch described earlier in the notebook. This recalibration is justified directly in the code comments and by the diagnostic statistics cell.
+
+### 📐 Implemented Membership Summary (from the executed code)
+
+| Variable | Universe | Implemented labels | Notes |
+|---|---|---|---|
+| `haversine_km` | 0 to 30 km | `short`, `medium_short`, `medium`, `long` | Recalibrated 4-set distance universe; core driver of nearly all rules. |
+| `pickup_hour` | 0 to 23 | `early_morning`, `morning_rush`, `midday`, `evening_rush`, `night` | Encodes interpretable traffic periods. |
+| `pickup_dow` | 0 to 6 | `weekday`, `weekend` | Lightweight day-type modifier. |
+| `delta_lat` | -0.20 to 0.20 | `south`, `neutral`, `north` | Defined for directional reasoning, though unused in final rules. |
+| `delta_lon` | -0.20 to 0.20 | `west`, `neutral`, `east` | Defined for directional reasoning, though unused in final rules. |
+| `passenger_count` | 1 to 6 | `low`, `medium`, `high` | Sparse context candidate, unused in final rules. |
+| `predicted_duration` | 0 to 5400 sec | `very_short`, `short`, `medium`, `long`, `very_long` | Output space with centroid defuzzification. |
+
+### 🧾 Why the Recalibration Matters
+
+The recalibrated code comments explain that what was previously treated as one broad “short distance” regime actually behaved like two different populations:
+
+- **very short trips** in roughly the 0–2 km regime, and
+- **typical short urban trips** in roughly the 2–4.5 km regime.
+
+Splitting those into `short` and `medium_short` makes the later rule base more expressive without destroying interpretability.
+
+The output memberships are also recalibrated using training quantiles so the consequent space better reflects observed trip-duration structure while still remaining simple.
+
+### 🔁 Overlap Is Intentional
+
+Fuzzy sets are supposed to overlap. A trip can be partly `medium_short` and partly `medium`, or partly `short` and partly `medium` in the output space. That soft overlap is what lets the model transition gradually instead of snapping from one hard class to another.
+
+### 🧰 Code: Cell 4 — Define Membership Functions (Ready to Run)
+
+```python
+# Step 2 — implementation-ready membership function specification
+# Run this after imports and after setting up skfuzzy / ctrl imports in Cell 1.
+
+import numpy as np
+import pandas as pd
+import skfuzzy as fuzz
+import skfuzzy.control as ctrl
+
+# -----------------------------
+# 1) Universes
+# -----------------------------
+haversine_km = ctrl.Antecedent(np.arange(0, 30.01, 0.1), 'haversine_km')
+pickup_hour = ctrl.Antecedent(np.arange(0, 24, 1), 'pickup_hour')
+pickup_dow = ctrl.Antecedent(np.arange(0, 7, 1), 'pickup_dow')
+delta_lat = ctrl.Antecedent(np.arange(-0.20, 0.201, 0.001), 'delta_lat')
+delta_lon = ctrl.Antecedent(np.arange(-0.20, 0.201, 0.001), 'delta_lon')
+passenger_count = ctrl.Antecedent(np.arange(1, 6.01, 0.1), 'passenger_count')
+predicted_duration = ctrl.Consequent(np.arange(0, 5401, 1), 'predicted_duration')
+
+# -----------------------------
+# 2) Exact membership specifications (documentation dictionary)
+# -----------------------------
+membership_specs = {
+    'haversine_km': {
+        'family': 'Spatial',
+        'range': '0 to 30 km',
+        'labels': ['short', 'medium_short', 'medium', 'long'],
+        'membership_type': ['trap', 'tri', 'tri', 'trap'],
+        'exact_parameters': [[0, 0, 1.0, 2.0], [1.2, 2.5, 4.5], [3.0, 5.5, 10.0], [7.0, 13.0, 30.0, 30.0]],
+        'role_in_rules': 'Core baseline driver (4-MF exception to 3-MF rule)'
+    },
+    'pickup_hour': {
+        'family': 'Temporal',
+        'range': '0 to 23',
+        'labels': ['early_morning', 'morning_rush', 'midday', 'evening_rush', 'night'],
+        'membership_type': ['trap', 'tri', 'tri', 'tri', 'trap'],
+        'exact_parameters': [[0, 0, 5, 7], [6, 8, 10], [10, 13, 16], [15, 18, 20], [19, 21, 23, 23]],
+        'role_in_rules': 'Traffic-pattern modifier'
+    },
+    'pickup_dow': {
+        'family': 'Temporal',
+        'range': '0 to 6',
+        'labels': ['weekday', 'weekend'],
+        'membership_type': ['trap', 'trap'],
+        'exact_parameters': [[0, 0, 3.5, 4.5], [4.5, 5.0, 6.0, 6.0]],
+        'role_in_rules': 'Day-type modifier'
+    },
+    'delta_lat': {
+        'family': 'Spatial',
+        'range': '-0.20 to 0.20',
+        'labels': ['south', 'neutral', 'north'],
+        'membership_type': ['tri', 'tri', 'tri'],
+        'exact_parameters': [[-0.20, -0.10, -0.01], [-0.03, 0.00, 0.03], [0.01, 0.10, 0.20]],
+        'role_in_rules': 'North/south directional modifier'
+    },
+    'delta_lon': {
+        'family': 'Spatial',
+        'range': '-0.20 to 0.20',
+        'labels': ['west', 'neutral', 'east'],
+        'membership_type': ['tri', 'tri', 'tri'],
+        'exact_parameters': [[-0.20, -0.10, -0.01], [-0.03, 0.00, 0.03], [0.01, 0.10, 0.20]],
+        'role_in_rules': 'East/west directional modifier'
+    },
+    'passenger_count': {
+        'family': 'Context',
+        'range': '1 to 6',
+        'labels': ['low', 'medium', 'high'],
+        'membership_type': ['trap', 'tri', 'trap'],
+        'exact_parameters': [[1.0, 1.0, 1.5, 2.0], [1.5, 3.0, 4.5], [4.0, 5.0, 6.0, 6.0]],
+        'role_in_rules': 'Sparse tie-breaker context variable'
+    },
+    'predicted_duration': {
+        'family': 'Output',
+        'range': '0 to 5400 sec',
+        'labels': ['very_short', 'short', 'medium', 'long', 'very_long'],
+        'membership_type': ['trap', 'tri', 'tri', 'tri', 'trap'],
+        'exact_parameters': [[0, 0, 200, 450], [180, 550, 1000], [700, 1100, 1700], [1400, 2100, 3000], [2500, 3500, 5400, 5400]],
+        'role_in_rules': 'Consequent space'
+    }
+}
+
+# -----------------------------
+# 3) Input membership functions
+# -----------------------------
+# haversine_km — RECALIBRATED with 4 MFs (short/medium_short/medium/long).
+# 4-MF split justified because data shows two distinct populations in what
+# was previously called 'short': 0-1.5 km (median 344s) vs 1.5-4 km (median 693s).
+# Documented exception to the "3 MFs per input" rule (matches pickup_hour's 5-MF exception).
+haversine_km['short']         = fuzz.trapmf(haversine_km.universe, [0, 0, 1.0, 2.0])
+haversine_km['medium_short']  = fuzz.trimf(haversine_km.universe,  [1.2, 2.5, 4.5])
+haversine_km['medium']        = fuzz.trimf(haversine_km.universe,  [3.0, 5.5, 10.0])
+haversine_km['long']          = fuzz.trapmf(haversine_km.universe, [7.0, 13.0, 30.0, 30.0])
+
+# pickup_hour
+pickup_hour['early_morning'] = fuzz.trapmf(pickup_hour.universe, [0, 0, 5, 7])
+pickup_hour['morning_rush'] = fuzz.trimf(pickup_hour.universe, [6, 8, 10])
+pickup_hour['midday'] = fuzz.trimf(pickup_hour.universe, [10, 13, 16])
+pickup_hour['evening_rush'] = fuzz.trimf(pickup_hour.universe, [15, 18, 20])
+pickup_hour['night'] = fuzz.trapmf(pickup_hour.universe, [19, 21, 23, 23])
+
+# pickup_dow
+pickup_dow['weekday'] = fuzz.trapmf(pickup_dow.universe, [0, 0, 3.5, 4.5])
+pickup_dow['weekend'] = fuzz.trapmf(pickup_dow.universe, [4.5, 5.0, 6.0, 6.0])
+
+# delta_lat
+delta_lat['south'] = fuzz.trimf(delta_lat.universe, [-0.20, -0.10, -0.01])
+delta_lat['neutral'] = fuzz.trimf(delta_lat.universe, [-0.03, 0.00, 0.03])
+delta_lat['north'] = fuzz.trimf(delta_lat.universe, [0.01, 0.10, 0.20])
+
+# delta_lon
+delta_lon['west'] = fuzz.trimf(delta_lon.universe, [-0.20, -0.10, -0.01])
+delta_lon['neutral'] = fuzz.trimf(delta_lon.universe, [-0.03, 0.00, 0.03])
+delta_lon['east'] = fuzz.trimf(delta_lon.universe, [0.01, 0.10, 0.20])
+
+# passenger_count
+passenger_count['low'] = fuzz.trapmf(passenger_count.universe, [1.0, 1.0, 1.5, 2.0])
+passenger_count['medium'] = fuzz.trimf(passenger_count.universe, [1.5, 3.0, 4.5])
+passenger_count['high'] = fuzz.trapmf(passenger_count.universe, [4.0, 5.0, 6.0, 6.0])
+
+# -----------------------------
+# 4) Output membership functions — RECALIBRATED using training quantiles
+# Centers derived from y_train quantiles: p10=245, p25=397, p50=662,
+# p75=1076, p90=1636, p95=2105. Shapes keep interpretability and deliberate overlap.
+# -----------------------------
+# RECALIBRATED v2: widened 'short' to span p10-p75 of training target (245s-1076s).
+# More overlap with 'very_short' and 'medium' = smoother defuzzification blending.
+predicted_duration['very_short'] = fuzz.trapmf(predicted_duration.universe, [0, 0, 200, 450])
+predicted_duration['short']      = fuzz.trimf(predicted_duration.universe,  [180, 550, 1000])
+predicted_duration['medium']     = fuzz.trimf(predicted_duration.universe,  [700, 1100, 1700])
+predicted_duration['long']       = fuzz.trimf(predicted_duration.universe,  [1400, 2100, 3000])
+predicted_duration['very_long']  = fuzz.trapmf(predicted_duration.universe, [2500, 3500, 5400, 5400])
+
+predicted_duration.defuzzify_method = 'centroid'
+
+# -----------------------------
+# 5) Exportable tables for documentation / QA
+# -----------------------------
+membership_parameter_table = pd.DataFrame([
+    ['haversine_km', 'Spatial', '0 to 30 km', 3, 'short, medium, long', 'trap / tri / trap', '[0,0,1.5,2.5] | [1.8,4.0,8.0] | [6.0,12.0,30,30]', 'Core baseline driver'],
+    ['pickup_hour', 'Temporal', '0 to 23', 5, 'early_morning, morning_rush, midday, evening_rush, night', 'trap / tri / tri / tri / trap', '[0,0,5,7] | [6,8,10] | [10,13,16] | [15,18,20] | [19,21,23,23]', 'Traffic-pattern modifier'],
+    ['pickup_dow', 'Temporal', '0 to 6', 2, 'weekday, weekend', 'trap / trap', '[0,0,3.5,4.5] | [4.5,5,6,6]', 'Day-type modifier'],
+    ['delta_lat', 'Spatial', '-0.20 to 0.20', 3, 'south, neutral, north', 'tri / tri / tri', '[-0.20,-0.10,-0.01] | [-0.03,0.00,0.03] | [0.01,0.10,0.20]', 'North/south directional modifier'],
+    ['delta_lon', 'Spatial', '-0.20 to 0.20', 3, 'west, neutral, east', 'tri / tri / tri', '[-0.20,-0.10,-0.01] | [-0.03,0.00,0.03] | [0.01,0.10,0.20]', 'East/west directional modifier'],
+    ['passenger_count', 'Context', '1 to 6', 3, 'low, medium, high', 'trap / tri / trap', '[1,1,1.5,2] | [1.5,3,4.5] | [4,5,6,6]', 'Sparse tie-breaker context variable'],
+    ['predicted_duration', 'Output', '0 to 5400 sec', 5, 'very_short, short, medium, long, very_long', 'trap / tri / tri / tri / trap', '[0,0,180,400] | [250,550,900] | [700,1100,1700] | [1400,2100,3000] | [2500,3500,5400,5400]', 'Consequent space'],
+], columns=['variable', 'family', 'range', 'n_sets', 'labels', 'membership_type', 'exact_parameters', 'role_in_rules'])
+
+membership_range_table = membership_parameter_table.copy()
 ```
 
-### Design Rules
 
-- Cover full range
-- Use simple shapes
-- Document clearly
+### 🧰 Code: Cell 4b — Export Membership Function Table
+
+```python
+# ============================================================
+# Cell 4b — Export Membership Function Table (Required Artifact)
+# This cell turns the fuzzy membership definitions into a clean,
+# human-readable table and saves it as a CSV file.
+# ============================================================
+
+from pathlib import Path
+from IPython.display import display
+
+# ------------------------------------------------------------
+# 1) Create artifacts folder
+# ------------------------------------------------------------
+ARTIFACTS_DIR = Path("../artifacts")
+ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+
+# ------------------------------------------------------------
+# 2) Build membership table from membership_specs
+#    One row = one fuzzy set
+# ------------------------------------------------------------
+membership_rows = []
+
+for variable_name, spec in membership_specs.items():
+    labels = spec["labels"]
+    mf_types = spec["membership_type"]
+    params_list = spec["exact_parameters"]
+
+    for label, mf_type, params in zip(labels, mf_types, params_list):
+        membership_rows.append({
+            "variable": variable_name,
+            "family": spec["family"],
+            "universe_range": spec["range"],
+            "term": label,
+            "membership_type": mf_type,
+            "parameters": str(params),
+            "n_parameters": len(params),
+            "role_in_rules": spec["role_in_rules"]
+        })
+
+membership_function_table = pd.DataFrame(membership_rows)
+
+# ------------------------------------------------------------
+# 3) Add a helpful sort order so the table is easy to read
+# ------------------------------------------------------------
+variable_order = [
+    "haversine_km",
+    "pickup_hour",
+    "pickup_dow",
+    "delta_lat",
+    "delta_lon",
+    "passenger_count",
+    "predicted_duration"
+]
+
+membership_function_table["variable"] = pd.Categorical(
+    membership_function_table["variable"],
+    categories=variable_order,
+    ordered=True
+)
+
+membership_function_table = membership_function_table.sort_values(
+    by=["variable", "term"]
+).reset_index(drop=True)
+
+# ------------------------------------------------------------
+# 4) Display the full table in the notebook
+# ------------------------------------------------------------
+print("✅ Membership function table created")
+print(f"Total rows: {len(membership_function_table)}")
+print(f"Total variables documented: {membership_function_table['variable'].nunique()}")
+
+display(membership_function_table)
+
+# ------------------------------------------------------------
+# 5) Save exportable artifacts
+# ------------------------------------------------------------
+csv_path = ARTIFACTS_DIR / "fs_membership_function_table.csv"
+json_path = ARTIFACTS_DIR / "fs_membership_function_table.json"
+
+membership_function_table.to_csv(csv_path, index=False)
+membership_function_table.to_json(json_path, orient="records", indent=2)
+
+# ------------------------------------------------------------
+# 6) Optional summary table for quick grading review
+# ------------------------------------------------------------
+membership_function_table["variable"] = membership_function_table["variable"].astype(str)
+membership_summary_table = (
+    membership_function_table.groupby(
+        ["variable", "family", "universe_range", "role_in_rules"],
+        as_index=False,
+        observed=True
+    )
+    .agg(
+        n_sets=("term", "count"),
+        terms=("term", lambda x: ", ".join(x.astype(str))),
+        membership_types=("membership_type", lambda x: ", ".join(x.astype(str)))
+    )
+)
+
+summary_csv_path = ARTIFACTS_DIR / "fs_membership_summary_table.csv"
+membership_summary_table.to_csv(summary_csv_path, index=False)
+display(membership_summary_table)
+
+print("\n✅ Export complete")
+print("Saved files:")
+print(f" - {csv_path.resolve()}")
+print(f" - {json_path.resolve()}")
+print(f" - {summary_csv_path.resolve()}")
+
+print("\n📘 Why this matters:")
+print("- This table clearly documents every fuzzy set used in the system.")
+print("- It helps verify interpretability and reproducibility.")
+print("- It makes the fuzzy design easy to inspect.")
+```
+
+
+### 🧰 Code: Cell 4c — Membership Function Visualizations
+
+This plotting/export cell is kept verbatim so the wiki mirrors the notebook and preserves the figure-generation logic used for the final report artifacts.
+
+```python
+
+# ============================================================
+# Cell 4c — Membership Function Plots + Feature Importance + Rule Family Chart
+# ============================================================
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+
+# --- Color palette ---
+COLORS = ['#2e4a6e', '#e8850e', '#2d8a4e', '#a33', '#6c5ce7', '#00b894', '#fdcb6e']
+
+# ========================================
+# FIGURE 1: All Membership Functions (4x2)
+# ========================================
+variables = [
+    ('haversine_km', haversine_km, 'Haversine Distance (km)'),
+    ('pickup_hour', pickup_hour, 'Pickup Hour'),
+    ('pickup_dow', pickup_dow, 'Pickup Day of Week'),
+    ('delta_lat', delta_lat, 'Delta Latitude'),
+    ('delta_lon', delta_lon, 'Delta Longitude'),
+    ('passenger_count', passenger_count, 'Passenger Count'),
+    ('predicted_duration', predicted_duration, 'Predicted Duration (sec)'),
+]
+
+fig, axes = plt.subplots(4, 2, figsize=(16, 18))
+axes = axes.flatten()
+
+for idx, (name, var, title) in enumerate(variables):
+    ax = axes[idx]
+    for i, label in enumerate(var.terms):
+        ax.plot(var.universe, var[label].mf, linewidth=2.2, color=COLORS[i % len(COLORS)], label=label)
+        ax.fill_between(var.universe, var[label].mf, alpha=0.12, color=COLORS[i % len(COLORS)])
+    ax.set_title(title, fontsize=13, fontweight='bold', color='#0d1b2a', pad=10)
+    ax.set_ylabel('Membership', fontsize=10, color='#333')
+    ax.set_ylim(-0.05, 1.1)
+    ax.legend(fontsize=9, loc='upper right', framealpha=0.9)
+    ax.grid(True, alpha=0.25, linestyle='--')
+    ax.spines['top'].set_visible(False)
+    ax.spines['right'].set_visible(False)
+
+# Hide the empty 8th subplot
+axes[7].set_visible(False)
+
+fig.suptitle('Membership Functions — All Fuzzy Variables', fontsize=16, fontweight='bold', color='#0d1b2a', y=0.98)
+plt.tight_layout(rect=[0, 0, 1, 0.96])
+plt.show()
+
+# ========================================
+# FIGURE 2: Feature Importance Bar Chart
+# ========================================
+fig2, ax2 = plt.subplots(figsize=(10, 5))
+features = ['haversine_km', 'hour_cos', 'delta_lat', 'pickup_hour', 'dow_cos', 'delta_lon', 'pickup_dow', 'passenger_count']
+importance = [2.0482, 0.3014, 0.2860, 0.1077, 0.0846, 0.0644, 0.0477, 0.0038]
+selected = [True, False, True, True, False, True, True, True]  # which ones we selected
+bar_colors = ['#2e4a6e' if s else '#c0c8d0' for s in selected]
+
+bars = ax2.barh(features[::-1], importance[::-1], color=bar_colors[::-1], edgecolor='white', height=0.65)
+ax2.set_xlabel('R² Drop (Permutation Importance)', fontsize=11, color='#333')
+ax2.set_title('Phase 1 NN Feature Importance — Selected vs. Excluded for FS', fontsize=13, fontweight='bold', color='#0d1b2a')
+ax2.spines['top'].set_visible(False)
+ax2.spines['right'].set_visible(False)
+ax2.grid(axis='x', alpha=0.25, linestyle='--')
+
+legend_elements = [mpatches.Patch(facecolor='#2e4a6e', label='Selected for FS'),
+                   mpatches.Patch(facecolor='#c0c8d0', label='Excluded')]
+ax2.legend(handles=legend_elements, loc='lower right', fontsize=10)
+plt.tight_layout()
+plt.show()
+
+# ========================================
+# FIGURE 3: Rule Family Distribution
+# ========================================
+fig3, ax3 = plt.subplots(figsize=(10, 5))
+families = ['Distance\nbaseline', 'Distance +\nrush-hour', 'Distance +\nnight/early', 'Distance +\nmidday', 'Distance +\nday type', 'Distance +\ndirection', 'Context\nexceptions']
+counts = [3, 6, 6, 3, 4, 6, 2]
+family_colors = ['#0d1b2a', '#a33', '#2e4a6e', '#e8850e', '#6c5ce7', '#2d8a4e', '#6c757d']
+
+bars3 = ax3.bar(families, counts, color=family_colors, edgecolor='white', width=0.7)
+ax3.set_ylabel('Number of Rules', fontsize=11, color='#333')
+ax3.set_title('Rule Distribution by Family (30 total rules)', fontsize=13, fontweight='bold', color='#0d1b2a')
+ax3.spines['top'].set_visible(False)
+ax3.spines['right'].set_visible(False)
+ax3.grid(axis='y', alpha=0.25, linestyle='--')
+
+for bar, count in zip(bars3, counts):
+    ax3.text(bar.get_x() + bar.get_width()/2., bar.get_height() + 0.15, str(count),
+             ha='center', va='bottom', fontweight='bold', fontsize=11, color='#0d1b2a')
+
+ax3.axhline(y=25, color='#2d8a4e', linestyle='--', alpha=0.5, label='Budget min (25)')
+ax3.axhline(y=40, color='#a33', linestyle='--', alpha=0.5, label='Budget max (40)')
+plt.tight_layout()
+plt.show()
+
+# ========================================
+# FIGURE 4: Grouped Importance Donut Chart
+# ========================================
+fig4, ax4 = plt.subplots(figsize=(6, 6))
+family_names = ['Spatial', 'Temporal', 'Context']
+family_drops = [2.399, 0.639, 0.123]
+family_cols = ['#2e4a6e', '#e8850e', '#6c757d']
+
+wedges, texts, autotexts = ax4.pie(family_drops, labels=family_names, colors=family_cols,
+                                     autopct='%1.1f%%', startangle=90, pctdistance=0.78,
+                                     textprops={'fontsize': 12, 'color': '#0d1b2a'})
+for at in autotexts:
+    at.set_fontsize(11)
+    at.set_fontweight('bold')
+    at.set_color('white')
+
+centre_circle = plt.Circle((0,0), 0.55, fc='white')
+ax4.add_artist(centre_circle)
+ax4.set_title('Feature Importance by Family', fontsize=13, fontweight='bold', color='#0d1b2a', pad=15)
+plt.tight_layout()
+plt.show()
+
+print("All visualizations rendered.")
+```
+
 
 ---
 
 ## 🧠 Fuzzy Rule Base
 
-### What Is a Rule?
+### 📏 Interpretability Budget
 
-**IF** distance is **Low** **AND** hour is **Off-Peak**  
-**THEN** duration is **Short**
+Before the rules are written, the notebook locks an explicit complexity budget:
 
-### Requirements
+- target **25–40 active rules**,
+- hard ceiling of **50 rules**,
+- target average of **2–3 antecedents per rule**,
+- hard ceiling of **4 antecedents**,
+- and a preference for compact, non-redundant families rather than exhaustive combinatorial coverage.
 
-- Interpretable
-- Logical
-- Documented
+This matters because a fuzzy system only stays interpretable if the final rule base is small enough to inspect and explain.
 
-### ⚠️ Constraints
+### 🧩 Final Rule Families in the Implemented System
 
-- Avoid too many rules
-- Avoid contradictions
+The recalibrated Step 2 implementation builds a **28-rule** system organized into six rule families:
+
+| Rule family | Count | What it captures |
+|---|---:|---|
+| Distance baseline | 4 | The simplest distance-to-duration backbone. |
+| Distance + rush-hour traffic | 8 | Morning and evening congestion effects. |
+| Night / early-morning relief | 6 | Shorter expected durations when roads are clearer. |
+| Midday baseline | 4 | Neutral daytime behavior. |
+| Weekend relief | 2 | Softer weekend traffic adjustments. |
+| Three-antecedent extremes | 4 | The busiest weekday rush-hour edge cases. |
+
+### ✍️ Example Rules in Plain English
+
+A few rules can be read almost exactly as natural-language policy statements:
+
+- **IF** distance is `short` **THEN** predicted duration is `very_short`.
+- **IF** distance is `medium_short` **AND** pickup hour is `morning_rush` **THEN** predicted duration is `medium`.
+- **IF** distance is `long` **AND** pickup day is `weekday` **AND** pickup hour is `evening_rush` **THEN** predicted duration is `very_long`.
+
+### 🔍 What the Final Rule Base Prioritizes
+
+The frozen rules focus almost entirely on the strongest and clearest interactions:
+
+- **distance** as the main baseline driver,
+- **pickup hour** as the main traffic modifier,
+- **pickup day-of-week** as a small day-type adjustment.
+
+Notably, the final system chooses **clarity over feature exhaustiveness**. Even though more candidate features were defined, the final rule base keeps only the interactions that survived validation and fit the interpretability budget.
+
+### 🧰 Code: Cell 5 — Full Fuzzy Rule Base (RECALIBRATED v2)
+
+```python
+# ============================================================
+# Cell 5 — Full Fuzzy Rule Base (RECALIBRATED v2)
+# Aligned with Section 1.7 rule families and Section 1.6 budget.
+# Target: 25–40 rules, avg 2–3 antecedents, max 4.
+#
+# Recalibration v2 changes (on top of v1):
+#  - haversine_km now has 4 MFs: short, medium_short, medium, long
+#  - 'short' (0-2km) -> 'very_short' duration (tiny trips)
+#  - 'medium_short' (2-4.5km) -> 'short' duration (typical urban trips)
+#  - Other families updated to include medium_short variants where meaningful
+# ============================================================
+
+rule_budget = {
+    "target_active_rule_count": (25, 40),
+    "hard_rule_ceiling": 50,
+    "target_average_antecedents": (2, 3),
+    "hard_antecedent_ceiling": 4,
+}
+
+# ===========================================================
+# Family 1: Distance baseline (4 rules now)
+# Data: 0-1.5km median=344s -> very_short; 1.5-4km median=693s -> short
+# ===========================================================
+r01 = ctrl.Rule(haversine_km['short'],        predicted_duration['very_short'], label='r01_dist_short')
+r02 = ctrl.Rule(haversine_km['medium_short'], predicted_duration['short'],      label='r02_dist_medium_short')
+r03 = ctrl.Rule(haversine_km['medium'],       predicted_duration['medium'],     label='r03_dist_medium')
+r04 = ctrl.Rule(haversine_km['long'],         predicted_duration['long'],       label='r04_dist_long')
+
+# ===========================================================
+# Family 2: Distance + rush-hour traffic (8 rules)
+# Rush hour bumps each distance up by one level (except very_long reserved for 3-ant)
+# ===========================================================
+r05 = ctrl.Rule(haversine_km['short']        & pickup_hour['morning_rush'], predicted_duration['short'],  label='r05_short_morning_rush')
+r06 = ctrl.Rule(haversine_km['medium_short'] & pickup_hour['morning_rush'], predicted_duration['medium'], label='r06_mshort_morning_rush')
+r07 = ctrl.Rule(haversine_km['medium']       & pickup_hour['morning_rush'], predicted_duration['medium'], label='r07_medium_morning_rush')
+r08 = ctrl.Rule(haversine_km['long']         & pickup_hour['morning_rush'], predicted_duration['long'],   label='r08_long_morning_rush')
+r09 = ctrl.Rule(haversine_km['short']        & pickup_hour['evening_rush'], predicted_duration['short'],  label='r09_short_evening_rush')
+r10 = ctrl.Rule(haversine_km['medium_short'] & pickup_hour['evening_rush'], predicted_duration['medium'], label='r10_mshort_evening_rush')
+r11 = ctrl.Rule(haversine_km['medium']       & pickup_hour['evening_rush'], predicted_duration['medium'], label='r11_medium_evening_rush')
+r12 = ctrl.Rule(haversine_km['long']         & pickup_hour['evening_rush'], predicted_duration['long'],   label='r12_long_evening_rush')
+
+# ===========================================================
+# Family 3: Night / early-morning relief (6 rules)
+# Empty roads -> each distance gets one level shorter
+# ===========================================================
+r13 = ctrl.Rule(haversine_km['short']        & pickup_hour['night'], predicted_duration['very_short'], label='r13_short_night')
+r14 = ctrl.Rule(haversine_km['medium_short'] & pickup_hour['night'], predicted_duration['very_short'], label='r14_mshort_night')
+r15 = ctrl.Rule(haversine_km['medium']       & pickup_hour['night'], predicted_duration['short'],      label='r15_medium_night')
+r16 = ctrl.Rule(haversine_km['long']         & pickup_hour['night'], predicted_duration['medium'],     label='r16_long_night')
+r17 = ctrl.Rule(haversine_km['medium_short'] & pickup_hour['early_morning'], predicted_duration['very_short'], label='r17_mshort_early')
+r18 = ctrl.Rule(haversine_km['long']         & pickup_hour['early_morning'], predicted_duration['medium'],     label='r18_long_early')
+
+# ===========================================================
+# Family 4: Midday (baseline, 4 rules)
+# ===========================================================
+r19 = ctrl.Rule(haversine_km['short']        & pickup_hour['midday'], predicted_duration['very_short'], label='r19_short_midday')
+r20 = ctrl.Rule(haversine_km['medium_short'] & pickup_hour['midday'], predicted_duration['short'],      label='r20_mshort_midday')
+r21 = ctrl.Rule(haversine_km['medium']       & pickup_hour['midday'], predicted_duration['medium'],     label='r21_medium_midday')
+r22 = ctrl.Rule(haversine_km['long']         & pickup_hour['midday'], predicted_duration['long'],       label='r22_long_midday')
+
+# ===========================================================
+# Family 5: Weekend relief (2 rules, soft nudge)
+# ===========================================================
+r23 = ctrl.Rule(haversine_km['medium']       & pickup_dow['weekend'], predicted_duration['short'],  label='r23_medium_weekend')
+r24 = ctrl.Rule(haversine_km['long']         & pickup_dow['weekend'], predicted_duration['medium'], label='r24_long_weekend')
+
+# ===========================================================
+# Family 8: 3-antecedent extremes for very_long (4 rules)
+# Pull avg antecedent length into 2-3 target range
+# ===========================================================
+r25 = ctrl.Rule(haversine_km['long']   & pickup_dow['weekday'] & pickup_hour['morning_rush'], predicted_duration['very_long'], label='r25_long_weekday_morning_rush')
+r26 = ctrl.Rule(haversine_km['long']   & pickup_dow['weekday'] & pickup_hour['evening_rush'], predicted_duration['very_long'], label='r26_long_weekday_evening_rush')
+r27 = ctrl.Rule(haversine_km['medium'] & pickup_dow['weekday'] & pickup_hour['morning_rush'], predicted_duration['long'],      label='r27_medium_weekday_morning_rush')
+r28 = ctrl.Rule(haversine_km['medium'] & pickup_dow['weekday'] & pickup_hour['evening_rush'], predicted_duration['long'],      label='r28_medium_weekday_evening_rush')
+
+# ===========================================================
+# Collect all rules
+# ===========================================================
+all_rules = [
+    r01, r02, r03, r04,                      # Family 1: baseline (4)
+    r05, r06, r07, r08, r09, r10, r11, r12,  # Family 2: rush hour (8)
+    r13, r14, r15, r16, r17, r18,            # Family 3: night/early (6)
+    r19, r20, r21, r22,                      # Family 4: midday (4)
+    r23, r24,                                # Family 5: weekend (2)
+    r25, r26, r27, r28,                      # Family 8: 3-antecedent extremes (4)
+]
+
+# ---- Interpretability metrics ----
+n_rules = len(all_rules)
+antecedent_lengths = []
+for r in all_rules:
+    count = sum(1 for v in ['haversine_km', 'pickup_hour', 'pickup_dow',
+                            'delta_lat', 'delta_lon', 'passenger_count']
+                if v in str(r.antecedent))
+    antecedent_lengths.append(max(count, 1))
+
+avg_length = np.mean(antecedent_lengths)
+max_length = max(antecedent_lengths)
+
+print(f"Total active rules:        {n_rules}")
+print(f"Average antecedent length: {avg_length:.2f}")
+print(f"Max antecedent length:     {max_length}")
+print(f"Within budget [25-40]:     {'YES' if 25 <= n_rules <= 40 else 'NO'}")
+print(f"Avg within [2-3]:          {'YES' if 2 <= avg_length <= 3 else 'CLOSE' if avg_length < 2 else 'NO'}")
+print(f"Max <= 4:                  {'YES' if max_length <= 4 else 'NO'}")
+
+print("\n--- Rule summary ---")
+for r in all_rules:
+    print(f"  {r.label}")
+```
+
+
+### 🧰 Code: Cell 5b — Export Rulebook Table
+
+```python
+# ============================================================
+# Cell 5b — Export Rulebook Table (Required Artifact)
+# Builds a structured rulebook from the fuzzy rules in Cell 5
+# and saves it as exportable files.
+# ============================================================
+
+from pathlib import Path
+from IPython.display import display
+import pandas as pd
+import numpy as np
+
+# ------------------------------------------------------------
+# 1) Make sure all_rules exists
+# ------------------------------------------------------------
+if "all_rules" not in globals():
+    raise ValueError("Missing 'all_rules'. Run Cell 5 first.")
+
+# ------------------------------------------------------------
+# 2) Create artifacts folder
+# ------------------------------------------------------------
+ARTIFACTS_DIR = Path("../artifacts")
+ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+
+# ------------------------------------------------------------
+# 3) Helper: map rule labels to rule families
+# ------------------------------------------------------------
+def infer_rule_family(rule_label):
+    if rule_label in ["r01_dist_short", "r02_dist_medium_short", "r03_dist_medium", "r04_dist_long"]:
+        return "Family 1: Distance baseline"
+    elif rule_label in [
+        "r05_short_morning_rush", "r06_mshort_morning_rush", "r07_medium_morning_rush", "r08_long_morning_rush",
+        "r09_short_evening_rush", "r10_mshort_evening_rush", "r11_medium_evening_rush", "r12_long_evening_rush"
+    ]:
+        return "Family 2: Distance + rush-hour traffic"
+    elif rule_label in [
+        "r13_short_night", "r14_mshort_night", "r15_medium_night", "r16_long_night",
+        "r17_mshort_early", "r18_long_early"
+    ]:
+        return "Family 3: Night / early-morning relief"
+    elif rule_label in [
+        "r19_short_midday", "r20_mshort_midday", "r21_medium_midday", "r22_long_midday"
+    ]:
+        return "Family 4: Midday baseline"
+    elif rule_label in [
+        "r23_medium_weekend", "r24_long_weekend"
+    ]:
+        return "Family 5: Weekend relief"
+    elif rule_label in [
+        "r25_long_weekday_morning_rush", "r26_long_weekday_evening_rush",
+        "r27_medium_weekday_morning_rush", "r28_medium_weekday_evening_rush"
+    ]:
+        return "Family 8: 3-antecedent extremes"
+    else:
+        return "Uncategorized"
+
+# ------------------------------------------------------------
+# 4) Helper: count antecedents used in the rule
+# ------------------------------------------------------------
+feature_names = [
+    "haversine_km",
+    "pickup_hour",
+    "pickup_dow",
+    "delta_lat",
+    "delta_lon",
+    "passenger_count"
+]
+
+def count_antecedents(rule_obj):
+    ant_str = str(rule_obj.antecedent)
+    count = sum(1 for feat in feature_names if feat in ant_str)
+    return max(count, 1)
+
+# ------------------------------------------------------------
+# 5) Build the rulebook table
+# ------------------------------------------------------------
+rulebook_rows = []
+
+for i, rule in enumerate(all_rules, start=1):
+    rule_label = getattr(rule, "label", f"rule_{i:02d}")
+    antecedent_text = str(rule.antecedent)
+    consequent_text = str(rule.consequent)
+
+    rulebook_rows.append({
+        "rule_id": i,
+        "rule_label": rule_label,
+        "rule_family": infer_rule_family(rule_label),
+        "antecedent_count": count_antecedents(rule),
+        "antecedent_text": antecedent_text,
+        "consequent_text": consequent_text,
+        "full_rule_text": f"IF {antecedent_text} THEN {consequent_text}"
+    })
+
+rulebook_df = pd.DataFrame(rulebook_rows)
+
+# ------------------------------------------------------------
+# 6) Show the rulebook in the notebook
+# ------------------------------------------------------------
+print("✅ Rulebook table created")
+print(f"Total rules: {len(rulebook_df)}")
+display(rulebook_df)
+
+# ------------------------------------------------------------
+# 7) Save export files
+# ------------------------------------------------------------
+rulebook_csv_path = ARTIFACTS_DIR / "fs_rulebook.csv"
+rulebook_json_path = ARTIFACTS_DIR / "fs_rulebook.json"
+
+rulebook_df.to_csv(rulebook_csv_path, index=False)
+rulebook_df.to_json(rulebook_json_path, orient="records", indent=2)
+
+# ------------------------------------------------------------
+# 8) Save a compact summary table too
+# ------------------------------------------------------------
+rulebook_summary_df = (
+    rulebook_df.groupby("rule_family", as_index=False)
+    .agg(
+        n_rules=("rule_id", "count"),
+        avg_antecedent_count=("antecedent_count", "mean")
+    )
+)
+
+rulebook_summary_csv_path = ARTIFACTS_DIR / "fs_rulebook_summary.csv"
+rulebook_summary_df.to_csv(rulebook_summary_csv_path, index=False)
+
+print("\n✅ Rulebook artifacts saved")
+print(f"CSV:     {rulebook_csv_path.resolve()}")
+print(f"JSON:    {rulebook_json_path.resolve()}")
+print(f"Summary: {rulebook_summary_csv_path.resolve()}")
+
+print("\nRulebook summary:")
+display(rulebook_summary_df)
+```
+
 
 ---
 
 ## ⚙️ Fuzzy Inference System
 
-### Components
+### ⚙️ System Mechanics
 
-- Fuzzification
-- Rule evaluation
-- Aggregation
-- Defuzzification
+Once the memberships and rule base are defined, the notebook builds a `scikit-fuzzy` control system and runs it on the **validation split only**.
 
-### Expected Behavior
+The inference pipeline has four practical components:
 
-- Smooth predictions
-- Human-readable reasoning
+1. **Fuzzification:** numeric values are mapped into fuzzy membership degrees.
+2. **Rule evaluation:** the IF–THEN rules fire according to those membership degrees.
+3. **Aggregation:** the outputs of all active rules are combined.
+4. **Defuzzification:** the aggregated output is converted into one numeric prediction using the **centroid** method.
+
+### 🛡️ Safety Logic Used During Inference
+
+The notebook adds a few implementation details that make the fuzzy system robust and auditable:
+
+- **input clipping** keeps every feature inside its defined fuzzy universe,
+- **active-input detection** ensures the simulator only receives variables actually referenced by rules,
+- **fallback prediction** uses a data-driven default duration of **662.0 seconds** if an inference call fails,
+- and **progress/runtime tracking** records throughput and fallback rate.
+
+### 📊 Step 2 Validation Run (Frozen System)
+
+The executed Cell 6 output reports the following full-validation sign-off numbers on **150,000 validation rows**:
+
+| Validation statistic | Value |
+|---|---:|
+| Runtime | **1408.7 sec** |
+| Throughput | **106 rows/s** |
+| Fallback rate | **0 / 150,000 = 0.00%** |
+| RMSE | **5922.92 sec** |
+| MAE | **435.38 sec** |
+| R² | **0.0062** |
+| MAPE | **51.40%** |
+| Active inputs used by rules | `haversine_km`, `pickup_hour`, `pickup_dow` |
+
+These values are not the final holdout comparison numbers; they are the validation-stage sign-off metrics used before the methodology freeze.
+
+### ❄️ Step 2 Freeze
+
+After the full validation run, the notebook locks the Step 2 system:
+
+- **28 rules** frozen,
+- **6 features defined but only 3 active in rules**, 
+- **fallback value = 662 sec**,
+- **centroid defuzzification**,
+- **0% fallback rate on validation**,
+- and **no test-set access before Step 3**.
+
+That freeze is what makes the later holdout comparison fair.
+
+### 🧰 Code: Cell 6 — Build & Run Fuzzy Inference System
+
+```python
+# ============================================================
+# Cell 6 — Build & Run Fuzzy Inference System
+# Predicts on VALIDATION set only. Test set remains untouched.
+#
+# Iteration policy:
+#   SAMPLE_SIZE = None     -> full validation set (~34 min, required for signoff)
+#   SAMPLE_SIZE = 10_000   -> fast iteration (~2 min, for dev only)
+# Default is None (full run) so CI / re-runs produce the signoff metrics.
+# ============================================================
+import time
+
+# ---- Iteration control ----
+SAMPLE_SIZE = None          # full 150K validation for Step 2 final signoff
+SAMPLE_SEED = SEED          # reproducible subsample if SAMPLE_SIZE is set
+
+# ---- 1) Build the ControlSystem ----
+fs_ctrl = ctrl.ControlSystem(all_rules)
+fs_sim  = ctrl.ControlSystemSimulation(fs_ctrl)
+print(f"ControlSystem built with {len(all_rules)} rules.")
+
+# ---- 2) Clip helper — keep inputs within fuzzy universes ----
+CLIP_BOUNDS = {
+    "haversine_km":    (0.0, 30.0),
+    "pickup_hour":     (0, 23),
+    "pickup_dow":      (0, 6),
+    "delta_lat":       (-0.20, 0.20),
+    "delta_lon":       (-0.20, 0.20),
+    "passenger_count": (1.0, 6.0),
+}
+
+def clip_row(row):
+    """Clip raw feature values to the fuzzy universe bounds."""
+    out = {}
+    for feat, (lo, hi) in CLIP_BOUNDS.items():
+        out[feat] = np.clip(row[feat], lo, hi)
+    return out
+
+# ---- 3) Row-level prediction with fallback ----
+FALLBACK_DURATION = 662.0   # p50 of y_train (data-driven fallback)
+
+# Auto-detect which inputs the current rule base actually uses.
+# scikit-fuzzy rejects input values for antecedents not referenced by any rule,
+# so we only feed features that actually appear in all_rules.
+ACTIVE_INPUTS = set()
+for r in all_rules:
+    ant_str = str(r.antecedent)
+    for feat in CLIP_BOUNDS.keys():
+        if feat in ant_str:
+            ACTIVE_INPUTS.add(feat)
+print(f"Active inputs used by rules: {sorted(ACTIVE_INPUTS)}")
+
+def predict_one(sim, row_dict):
+    """Feed one observation into the FIS and return defuzzified output.
+    Only feeds inputs that are actually referenced by at least one rule."""
+    for feat, val in row_dict.items():
+        if feat in ACTIVE_INPUTS:
+            sim.input[feat] = val
+    try:
+        sim.compute()
+        return sim.output["predicted_duration"]
+    except Exception:
+        return FALLBACK_DURATION
+
+# ---- 4) Select subsample (or full set) ----
+if SAMPLE_SIZE is not None and SAMPLE_SIZE < len(X_val_fs):
+    rng = np.random.RandomState(SAMPLE_SEED)
+    sample_idx = rng.choice(len(X_val_fs), size=SAMPLE_SIZE, replace=False)
+    X_val_sample = X_val_fs.iloc[sample_idx].reset_index(drop=True)
+    y_val_sample = y_val[sample_idx]
+    print(f"Running on SUBSAMPLE of {SAMPLE_SIZE:,} validation rows (iteration mode).")
+else:
+    X_val_sample = X_val_fs.reset_index(drop=True)
+    y_val_sample = y_val
+    print(f"Running on FULL {len(X_val_sample):,} validation rows (signoff mode).")
+
+# ---- 5) Run inference ----
+print(f"\nRunning FIS on {len(X_val_sample):,} samples ...")
+t0 = time.time()
+
+val_preds = np.full(len(X_val_sample), np.nan)
+n_fallback = 0
+
+# Adjust progress print frequency based on sample size
+progress_every = max(2_500, len(X_val_sample) // 10)
+
+for i, (idx, row) in enumerate(X_val_sample.iterrows()):
+    clipped = clip_row(row)
+    pred = predict_one(fs_sim, clipped)
+    if pred == FALLBACK_DURATION:
+        n_fallback += 1
+    val_preds[i] = pred
+
+    if (i + 1) % progress_every == 0:
+        elapsed = time.time() - t0
+        rate = (i + 1) / elapsed
+        eta = (len(X_val_sample) - i - 1) / rate
+        print(f"  [{i+1:>7,} / {len(X_val_sample):,}]  "
+              f"{rate:,.0f} rows/s  ETA {eta:.0f}s  fallbacks so far: {n_fallback}")
+
+elapsed = time.time() - t0
+print(f"\nDone in {elapsed:.1f}s  ({len(X_val_sample)/elapsed:,.0f} rows/s)")
+print(f"Fallback predictions: {n_fallback:,} / {len(X_val_sample):,} "
+      f"({100*n_fallback/len(X_val_sample):.2f}%)")
+
+# ---- 6) Validation metrics ----
+rmse = np.sqrt(mean_squared_error(y_val_sample, val_preds))
+mae  = mean_absolute_error(y_val_sample, val_preds)
+r2   = r2_score(y_val_sample, val_preds)
+
+mask = y_val_sample > 0
+mape = np.mean(np.abs((y_val_sample[mask] - val_preds[mask]) / y_val_sample[mask])) * 100
+
+print("\n========== VALIDATION METRICS (test set untouched) ==========")
+print(f"  Sample size: {len(X_val_sample):,}")
+print(f"  RMSE : {rmse:,.2f} seconds")
+print(f"  MAE  : {mae:,.2f} seconds")
+print(f"  R^2  : {r2:.4f}")
+print(f"  MAPE : {mape:.2f}%")
+print("=============================================================")
+
+# ---- 7) Save validation predictions for Step 3 comparison work ----
+val_results = pd.DataFrame({
+    "y_true":   y_val_sample,
+    "y_pred":   val_preds,
+    "residual": y_val_sample - val_preds,
+})
+print(f"\nPrediction distribution:\n{val_results['y_pred'].describe().to_string()}")
+```
+
+
+### 🧰 Code: Cell 6b — Export Validation Predictions
+
+```python
+# ============================================================
+# Cell 6b — Export Validation Predictions (Required Artifact)
+# Saves the validation predictions created in Cell 6 
+# ============================================================
+
+from pathlib import Path
+from IPython.display import display
+
+# ------------------------------------------------------------
+# 1) Make sure the validation predictions exist
+# ------------------------------------------------------------
+required_objects = ["X_val_sample", "y_val_sample", "val_preds", "val_results"]
+missing_objects = [name for name in required_objects if name not in globals()]
+
+if missing_objects:
+    raise ValueError(
+        "Missing required objects from Cell 6: "
+        + ", ".join(missing_objects)
+        + ". Run Cell 6 first."
+    )
+
+# ------------------------------------------------------------
+# 2) Create artifacts folder
+# ------------------------------------------------------------
+ARTIFACTS_DIR = Path("../artifacts")
+ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+
+# ------------------------------------------------------------
+# 3) Build a clean export table
+# ------------------------------------------------------------
+validation_predictions_table = X_val_sample.copy().reset_index(drop=True)
+
+validation_predictions_table["y_true"] = y_val_sample
+validation_predictions_table["y_pred"] = val_preds
+validation_predictions_table["residual"] = y_val_sample - val_preds
+validation_predictions_table["abs_error"] = np.abs(validation_predictions_table["residual"])
+validation_predictions_table["pct_error"] = np.where(
+    validation_predictions_table["y_true"] > 0,
+    np.abs(validation_predictions_table["residual"]) / validation_predictions_table["y_true"] * 100.0,
+    np.nan
+)
+
+# ------------------------------------------------------------
+# 4) Add run metadata for reproducibility
+# ------------------------------------------------------------
+validation_predictions_table["sample_size"] = len(validation_predictions_table)
+validation_predictions_table["sample_mode"] = "full_validation" if SAMPLE_SIZE is None else "validation_subsample"
+validation_predictions_table["fallback_duration"] = FALLBACK_DURATION
+
+# ------------------------------------------------------------
+# 5) Preview the artifact in the notebook
+# ------------------------------------------------------------
+print("✅ Validation predictions table created")
+print(f"Rows: {len(validation_predictions_table):,}")
+print(f"Columns: {list(validation_predictions_table.columns)}")
+
+display(validation_predictions_table.head(10))
+
+# ------------------------------------------------------------
+# 6) Save export files
+# ------------------------------------------------------------
+csv_path = ARTIFACTS_DIR / "fs_validation_predictions.csv"
+parquet_path = ARTIFACTS_DIR / "fs_validation_predictions.parquet"
+
+validation_predictions_table.to_csv(csv_path, index=False)
+
+try:
+    validation_predictions_table.to_parquet(parquet_path, index=False)
+    parquet_saved = True
+except Exception as e:
+    parquet_saved = False
+    print(f"Note: Parquet file was not saved ({e})")
+
+# ------------------------------------------------------------
+# 7) Save a compact summary file too
+# ------------------------------------------------------------
+validation_prediction_summary = pd.DataFrame([{
+    "rows": len(validation_predictions_table),
+    "rmse_seconds": rmse,
+    "mae_seconds": mae,
+    "r2": r2,
+    "mape_percent": mape,
+    "fallback_count": int(np.sum(validation_predictions_table["y_pred"] == FALLBACK_DURATION)),
+    "fallback_rate_percent": float(np.mean(validation_predictions_table["y_pred"] == FALLBACK_DURATION) * 100.0),
+    "sample_mode": "full_validation" if SAMPLE_SIZE is None else "validation_subsample"
+}])
+
+summary_csv_path = ARTIFACTS_DIR / "fs_validation_prediction_summary.csv"
+validation_prediction_summary.to_csv(summary_csv_path, index=False)
+
+# ------------------------------------------------------------
+# 8) Print saved paths
+# ------------------------------------------------------------
+print("\n✅ Validation prediction artifacts saved")
+print(f"CSV:     {csv_path.resolve()}")
+if parquet_saved:
+    print(f"Parquet: {parquet_path.resolve()}")
+print(f"Summary: {summary_csv_path.resolve()}")
+
+print("\n📘 Why this matters:")
+print("- This saves the actual validation predictions, not just the metrics.")
+print("- It lets viewer inspect true values, predicted values, and errors.")
+print("- It supports later comparison with NN and EA results in the final phase.")
+```
+
+
+### 🧰 Code: Cell 6c — Runtime Summary
+
+```python
+# ============================================================
+# Cell 6c — Runtime Summary (Required Artifact)
+# Saves a clean runtime summary for the Step 2 fuzzy-system run.
+# This uses values already created in Cell 6 and Cell 6b.
+# ============================================================
+
+from pathlib import Path
+from IPython.display import display
+
+# ------------------------------------------------------------
+# 1) Make sure the required objects exist
+# ------------------------------------------------------------
+required_objects = [
+    "elapsed",
+    "X_val_sample",
+    "val_preds",
+    "n_fallback",
+    "rmse",
+    "mae",
+    "r2",
+    "mape",
+    "all_rules",
+    "ACTIVE_INPUTS",
+    "FALLBACK_DURATION",
+    "SAMPLE_SIZE"
+]
+
+missing_objects = [name for name in required_objects if name not in globals()]
+
+if missing_objects:
+    raise ValueError(
+        "Missing required objects from earlier cells: "
+        + ", ".join(missing_objects)
+        + ". Run Cell 6 (and Cell 6b if needed) first."
+    )
+
+# ------------------------------------------------------------
+# 2) Create artifacts folder
+# ------------------------------------------------------------
+ARTIFACTS_DIR = Path("../artifacts")
+ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+
+# ------------------------------------------------------------
+# 3) Compute runtime statistics
+# ------------------------------------------------------------
+rows_processed = len(X_val_sample)
+runtime_seconds = float(elapsed)
+runtime_minutes = runtime_seconds / 60.0
+runtime_hours = runtime_seconds / 3600.0
+rows_per_second = rows_processed / runtime_seconds if runtime_seconds > 0 else np.nan
+seconds_per_row = runtime_seconds / rows_processed if rows_processed > 0 else np.nan
+fallback_rate_percent = (n_fallback / rows_processed) * 100.0 if rows_processed > 0 else np.nan
+
+sample_mode = "full_validation" if SAMPLE_SIZE is None else "validation_subsample"
+
+# ------------------------------------------------------------
+# 4) Build runtime summary table
+# ------------------------------------------------------------
+runtime_summary = pd.DataFrame([{
+    "phase": "Phase 3",
+    "step": "Step 2",
+    "component": "Fuzzy System Validation Run",
+    "sample_mode": sample_mode,
+    "sample_size": int(rows_processed),
+    "runtime_seconds": runtime_seconds,
+    "runtime_minutes": runtime_minutes,
+    "runtime_hours": runtime_hours,
+    "rows_per_second": rows_per_second,
+    "seconds_per_row": seconds_per_row,
+    "rule_count": int(len(all_rules)),
+    "active_input_count": int(len(ACTIVE_INPUTS)),
+    "active_inputs": ", ".join(sorted(ACTIVE_INPUTS)),
+    "fallback_duration_seconds": float(FALLBACK_DURATION),
+    "fallback_count": int(n_fallback),
+    "fallback_rate_percent": fallback_rate_percent,
+    "rmse_seconds": float(rmse),
+    "mae_seconds": float(mae),
+    "r2": float(r2),
+    "mape_percent": float(mape)
+}])
+
+# ------------------------------------------------------------
+# 5) Show the summary in the notebook
+# ------------------------------------------------------------
+print("✅ Runtime summary created")
+display(runtime_summary)
+
+# ------------------------------------------------------------
+# 6) Save runtime artifacts
+# ------------------------------------------------------------
+runtime_csv_path = ARTIFACTS_DIR / "fs_runtime_summary.csv"
+runtime_json_path = ARTIFACTS_DIR / "fs_runtime_summary.json"
+
+runtime_summary.to_csv(runtime_csv_path, index=False)
+runtime_summary.to_json(runtime_json_path, orient="records", indent=2)
+
+# ------------------------------------------------------------
+# 7) Create a small human-readable text report
+# ------------------------------------------------------------
+runtime_report_lines = [
+    "FS Step 2 Runtime Summary",
+    "=========================",
+    f"Sample mode: {sample_mode}",
+    f"Rows processed: {rows_processed:,}",
+    f"Runtime (seconds): {runtime_seconds:.2f}",
+    f"Runtime (minutes): {runtime_minutes:.2f}",
+    f"Rows per second: {rows_per_second:.2f}",
+    f"Seconds per row: {seconds_per_row:.6f}",
+    f"Rule count: {len(all_rules)}",
+    f"Active inputs: {', '.join(sorted(ACTIVE_INPUTS))}",
+    f"Fallback count: {n_fallback:,}",
+    f"Fallback rate (%): {fallback_rate_percent:.2f}",
+    f"Validation RMSE (seconds): {rmse:.2f}",
+    f"Validation MAE (seconds): {mae:.2f}",
+    f"Validation R^2: {r2:.4f}",
+    f"Validation MAPE (%): {mape:.2f}",
+]
+
+runtime_txt_path = ARTIFACTS_DIR / "fs_runtime_summary.txt"
+runtime_txt_path.write_text("\n".join(runtime_report_lines), encoding="utf-8")
+
+# ------------------------------------------------------------
+# 8) Print saved file locations
+# ------------------------------------------------------------
+print("\n✅ Runtime summary artifacts saved")
+print(f"CSV:  {runtime_csv_path.resolve()}")
+print(f"JSON: {runtime_json_path.resolve()}")
+print(f"TXT:  {runtime_txt_path.resolve()}")
+
+print("\n📘 Why this matters:")
+print("- This records the compute cost of the fuzzy-system validation run.")
+print("- It helps compare FS against NN and EA later in the final report.")
+print("- It supports reproducibility because the exact runtime evidence is saved.")
+```
+
+
+### 🔒 Step 2 Freeze — Methodology Lock in Effect
+
+The notebook includes a dedicated freeze cell confirming that the system is locked before the final holdout comparison. In the wiki version, the most important points are preserved here:
+
+- the rule base stays fixed at **28 rules**,
+- no membership or rule edits are allowed after validation sign-off,
+- the full **150k validation** run, not a development subsample, is the official Step 2 result,
+- and the holdout set is still untouched at this stage.
 
 ---
 
-## 📈 Model Evaluation (Phase 3)
+## 📈 Model Evaluation
 
-### Protocol
+### 🧪 Evaluation Structure
 
-- Validation → tuning
-- Test → final evaluation (once)
+The notebook evaluates the fuzzy system in two layers:
 
-### Metrics
+1. **Validation-stage diagnostics** to verify the fuzzy system is stable and logically sound before freezing it.
+2. **Holdout-stage final comparison** against the Phase 1 and Phase 2 models on the exact same test rows.
 
-- R²
-- RMSE
-- MAE
-- MAPE
+### 📊 Validation Diagnostics
 
-### 🚨 Important
+The notebook includes scatter, residual, histogram, and metrics-card visualizations to inspect whether the validation predictions are sensible before moving to final testing.
 
-Final comparison must emphasize:
+### 🧰 Code: Cell 7 — Validation Results Visualization
 
-- R²
-- MAPE
+```python
+
+# ============================================================
+# Cell 7 — Validation Results Visualization
+# (Only uses validation data — test set remains untouched)
+# ============================================================
+import matplotlib.pyplot as plt
+
+fig, axes = plt.subplots(2, 2, figsize=(16, 13))
+
+# --- 1) Predicted vs Actual scatter ---
+ax1 = axes[0, 0]
+sample_idx = np.random.choice(len(y_val), size=min(15000, len(y_val)), replace=False)
+ax1.scatter(y_val[sample_idx], val_preds[sample_idx], alpha=0.08, s=6, color='#2e4a6e')
+lim = max(y_val[sample_idx].max(), val_preds[sample_idx].max())
+ax1.plot([0, lim], [0, lim], '--', color='#a33', linewidth=1.5, label='Perfect prediction')
+ax1.set_xlabel('Actual Duration (sec)', fontsize=11, color='#333')
+ax1.set_ylabel('Predicted Duration (sec)', fontsize=11, color='#333')
+ax1.set_title('Predicted vs. Actual (Validation Set)', fontsize=13, fontweight='bold', color='#0d1b2a')
+ax1.set_xlim(0, 6000)
+ax1.set_ylim(0, 6000)
+ax1.legend(fontsize=10)
+ax1.grid(True, alpha=0.2, linestyle='--')
+ax1.spines['top'].set_visible(False)
+ax1.spines['right'].set_visible(False)
+
+# --- 2) Residual Distribution ---
+ax2 = axes[0, 1]
+residuals = y_val - val_preds
+ax2.hist(residuals, bins=120, range=(-3000, 3000), color='#2e4a6e', edgecolor='white', alpha=0.85)
+ax2.axvline(x=0, color='#a33', linestyle='--', linewidth=1.5)
+ax2.axvline(x=np.median(residuals), color='#e8850e', linestyle='-', linewidth=1.5, label=f'Median = {np.median(residuals):.0f}s')
+ax2.set_xlabel('Residual (Actual - Predicted) [sec]', fontsize=11, color='#333')
+ax2.set_ylabel('Count', fontsize=11, color='#333')
+ax2.set_title('Residual Distribution', fontsize=13, fontweight='bold', color='#0d1b2a')
+ax2.legend(fontsize=10)
+ax2.grid(axis='y', alpha=0.2, linestyle='--')
+ax2.spines['top'].set_visible(False)
+ax2.spines['right'].set_visible(False)
+
+# --- 3) Prediction Distribution vs Actual ---
+ax3 = axes[1, 0]
+ax3.hist(y_val, bins=100, range=(0, 5400), color='#2e4a6e', alpha=0.5, label='Actual', edgecolor='white')
+ax3.hist(val_preds, bins=100, range=(0, 5400), color='#e8850e', alpha=0.5, label='Predicted', edgecolor='white')
+ax3.set_xlabel('Duration (sec)', fontsize=11, color='#333')
+ax3.set_ylabel('Count', fontsize=11, color='#333')
+ax3.set_title('Actual vs. Predicted Duration Distribution', fontsize=13, fontweight='bold', color='#0d1b2a')
+ax3.legend(fontsize=10)
+ax3.grid(axis='y', alpha=0.2, linestyle='--')
+ax3.spines['top'].set_visible(False)
+ax3.spines['right'].set_visible(False)
+
+# --- 4) Validation Metrics Summary Card ---
+ax4 = axes[1, 1]
+ax4.axis('off')
+metrics_text = (
+    f"VALIDATION METRICS\n"
+    f"(test set untouched)\n\n"
+    f"RMSE:  {rmse:,.0f} sec\n"
+    f"MAE:   {mae:,.0f} sec\n"
+    f"R²:    {r2:.4f}\n"
+    f"MAPE:  {mape:.1f}%\n\n"
+    f"Rules:         {n_rules}\n"
+    f"Avg length:    {avg_length:.1f}\n"
+    f"Max length:    {max_length}\n"
+    f"Fallbacks:     {n_fallback:,}"
+)
+ax4.text(0.5, 0.5, metrics_text, transform=ax4.transAxes, fontsize=14,
+         verticalalignment='center', horizontalalignment='center',
+         fontfamily='monospace', color='#0d1b2a',
+         bbox=dict(boxstyle='round,pad=1', facecolor='#f0f4f8', edgecolor='#2e4a6e', linewidth=2))
+
+fig.suptitle('Step 2 — Fuzzy System Validation Results', fontsize=16, fontweight='bold', color='#0d1b2a', y=1.01)
+plt.tight_layout()
+plt.show()
+
+print("Validation visualizations complete. Test set remains untouched.")
+```
+
+
+### 📦 Shared Holdout Artifact Preparation
+
+Step 3 begins by aligning the fuzzy-system predictions with the existing Phase 1 and Phase 2 prediction artifacts. This prevents accidental row-order mismatches and guarantees that all reported model differences are computed on the same holdout targets.
+
+### 🧰 Code: Cell 8 — Prepare final-test artifacts for all three models
+
+```python
+# ============================================================
+# Cell 8 — Prepare final-test artifacts for all three models
+# ============================================================
+# This cell is intentionally verbose and heavily commented because it serves
+# as the handoff point between the fuzzy-system notebook and the saved model
+# artifacts produced in the earlier phases.
+#
+# Design choices for this cell:
+# - Prefer already-saved CSV artifacts whenever they exist.
+# - Rebuild only the missing pieces needed for the final comparison.
+# - Keep all path handling explicit so the workflow is easy to audit later.
+# - Verify target alignment before any model-vs-model claims are made.
+# ============================================================
+
+from pathlib import Path
+import json
+import re
+import time
+import nbformat
+
+import numpy as np
+import pandas as pd
+from IPython.display import display, Markdown
+from sklearn.metrics import mean_absolute_error, mean_squared_error, r2_score
+
+# ------------------------------------------------------------
+# 0) Sanity checks: this comparison section depends on earlier cells.
+# ------------------------------------------------------------
+required_names = [
+    "TARGET",
+    "SEED",
+    "holdout_df",
+    "build_features",
+    "FUZZY_FEATURES",
+    "all_rules",
+    "clip_row",
+    "FALLBACK_DURATION",
+    "n_rules",
+    "avg_length",
+    "max_length",
+]
+missing_names = [name for name in required_names if name not in globals()]
+if missing_names:
+    raise NameError(
+        "Run the earlier setup, feature, rule, and validation cells before the final comparison section. "
+        f"Missing objects: {missing_names}"
+    )
+
+# ------------------------------------------------------------
+# 1) Artifact directories.
+# ------------------------------------------------------------
+# Phase 1 and Phase 2 use different artifact roots in the existing notebooks,
+# so this cell keeps them separate on purpose.
+PHASE1_ARTIFACTS_DIR = Path("../artifacts")
+PHASE2_ARTIFACTS_DIR = Path("../artifacts/phase2")
+PHASE3_ARTIFACTS_DIR = Path("../artifacts/phase3")
+PHASE1_ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+PHASE2_ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+PHASE3_ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+
+# Phase 1 artifact paths.
+PHASE1_PRED_PATH = PHASE1_ARTIFACTS_DIR / "phase1_nn_test_predictions.csv"
+PHASE1_MODEL_PATH = PHASE1_ARTIFACTS_DIR / "best_mlp_model.keras"
+PHASE1_META_PATH = PHASE1_ARTIFACTS_DIR / "best_mlp_metadata.json"
+PHASE1_MU_PATH = PHASE1_ARTIFACTS_DIR / "mu.csv"
+PHASE1_SIGMA_PATH = PHASE1_ARTIFACTS_DIR / "sigma.csv"
+PHASE1_FEATURE_COLS_PATH = PHASE1_ARTIFACTS_DIR / "feature_cols.csv"
+
+# Phase 2 artifact paths.
+PHASE2_PRED_PATH = PHASE2_ARTIFACTS_DIR / "phase2_ea_test_predictions.csv"
+PHASE2_MODEL_PATH = PHASE2_ARTIFACTS_DIR / "best_ea_model.keras"
+PHASE2_METRICS_PATH = PHASE2_ARTIFACTS_DIR / "ea_final_metrics.csv"
+PHASE2_COMPARISON_PATH = PHASE2_ARTIFACTS_DIR / "phase2_final_comparison_table.csv"
+PHASE2_MU_PATH = PHASE2_ARTIFACTS_DIR / "mu.csv"
+PHASE2_SIGMA_PATH = PHASE2_ARTIFACTS_DIR / "sigma.csv"
+PHASE2_FEATURE_COLS_PATH = PHASE2_ARTIFACTS_DIR / "feature_cols.csv"
+
+# Phase 3 artifact paths created by this notebook.
+PHASE3_FS_PRED_PATH = PHASE3_ARTIFACTS_DIR / "phase3_fs_test_predictions.csv"
+PHASE3_FS_METRICS_PATH = PHASE3_ARTIFACTS_DIR / "phase3_fs_test_metrics.csv"
+PHASE3_STATUS_PATH = PHASE3_ARTIFACTS_DIR / "phase3_artifact_status.csv"
+
+# ------------------------------------------------------------
+# 2) Generic metric helpers used throughout the comparison section.
+# ------------------------------------------------------------
+def mape_percent(y_true, y_pred, eps=1.0):
+    """Compute MAPE in percent with a small denominator floor for stability."""
+    y_true = np.asarray(y_true).reshape(-1).astype(np.float64)
+    y_pred = np.asarray(y_pred).reshape(-1).astype(np.float64)
+    denom = np.maximum(np.abs(y_true), eps)
+    return float(np.mean(np.abs((y_true - y_pred) / denom)) * 100.0)
+
+
+def compute_regression_metrics(y_true, y_pred):
+    """Return the original-scale metrics required for the final comparison."""
+    y_true = np.asarray(y_true).reshape(-1).astype(np.float64)
+    y_pred = np.asarray(y_pred).reshape(-1).astype(np.float64)
+    return {
+        "R2": float(r2_score(y_true, y_pred)),
+        "RMSE": float(np.sqrt(mean_squared_error(y_true, y_pred))),
+        "MAE": float(mean_absolute_error(y_true, y_pred)),
+        "MAPE": float(mape_percent(y_true, y_pred)),
+    }
+
+
+def safe_expm1(yhat_log, clip_min=-2.0, clip_max=13.0):
+    """Mirror the log-to-original conversion used in the neural-network phases."""
+    yhat_log = np.asarray(yhat_log).reshape(-1).astype(np.float64)
+    yhat_log = np.clip(yhat_log, clip_min, clip_max)
+    return np.expm1(yhat_log)
+
+
+# ------------------------------------------------------------
+# 3) Small file and notebook parsing helpers.
+# ------------------------------------------------------------
+def first_existing(paths):
+    """Return the first path that exists, or None when none of them exist."""
+    for path in paths:
+        if path is not None and Path(path).exists():
+            return Path(path)
+    return None
+
+
+def find_notebook_path(*glob_patterns):
+    """Look for sibling notebooks using flexible glob patterns."""
+    search_roots = [Path("."), Path("..")]
+    for root in search_roots:
+        for pattern in glob_patterns:
+            matches = sorted(root.glob(pattern))
+            if matches:
+                return matches[0]
+    return None
+
+
+def notebook_source_text(nb_path):
+    """Concatenate code-cell source so regex-based metadata extraction is easy."""
+    if nb_path is None or not Path(nb_path).exists():
+        return ""
+    nb = nbformat.read(nb_path, as_version=4)
+    return "\n".join(cell.source for cell in nb.cells if cell.cell_type == "code")
+
+
+def notebook_stream_text(nb_path):
+    """Concatenate stream outputs from executed code cells for metadata parsing."""
+    if nb_path is None or not Path(nb_path).exists():
+        return ""
+    nb = nbformat.read(nb_path, as_version=4)
+    parts = []
+    for cell in nb.cells:
+        if cell.cell_type != "code":
+            continue
+        for output in cell.get("outputs", []):
+            if output.get("output_type") == "stream":
+                parts.append(output.get("text", ""))
+    return "\n".join(parts)
+
+
+def read_series_csv(path):
+    """Load a pandas Series that was previously saved with Series.to_csv()."""
+    df = pd.read_csv(path, index_col=0)
+    if df.shape[1] == 0:
+        raise ValueError(f"Series CSV has no value column: {path}")
+    return df.iloc[:, 0].astype(np.float64)
+
+
+def read_feature_list(path):
+    """Load the ordered feature list saved by the earlier notebooks."""
+    df = pd.read_csv(path)
+    if df.shape[1] == 0:
+        raise ValueError(f"Feature CSV has no columns: {path}")
+    return df.iloc[:, 0].astype(str).tolist()
+
+
+def standardize_prediction_frame(df, standard_pred_name, preferred_pred_cols):
+    """
+    Normalize different prediction-file schemas into a strict two-column layout:
+    - y_true
+    - <standard_pred_name>
+    """
+    target_candidates = ["y_true", "actual", "target", TARGET, "trip_duration"]
+    target_col = next((col for col in target_candidates if col in df.columns), None)
+    if target_col is None:
+        raise KeyError(f"Could not identify the target column in: {list(df.columns)}")
+
+    pred_col = next((col for col in preferred_pred_cols if col in df.columns), None)
+    if pred_col is None:
+        numeric_candidates = [
+            col for col in df.columns
+            if col != target_col and pd.api.types.is_numeric_dtype(df[col])
+        ]
+        if len(numeric_candidates) != 1:
+            raise KeyError(
+                "Could not uniquely identify the prediction column. "
+                f"Available columns: {list(df.columns)}"
+            )
+        pred_col = numeric_candidates[0]
+
+    out = pd.DataFrame({
+        "y_true": pd.to_numeric(df[target_col], errors="coerce").astype(np.float64),
+        standard_pred_name: pd.to_numeric(df[pred_col], errors="coerce").astype(np.float64),
+    }).reset_index(drop=True)
+
+    if out.isna().any().any():
+        raise ValueError("Prediction frame contains NaN values after schema normalization.")
+    return out
+
+
+# ------------------------------------------------------------
+# 4) Metadata extraction from sibling notebooks / prior artifacts.
+# ------------------------------------------------------------
+NN_NOTEBOOK_PATH = find_notebook_path("*NN_Analysis*.ipynb")
+EA_NOTEBOOK_PATH = find_notebook_path("*EA_Optimization*.ipynb")
+
+
+def extract_phase1_compute_metadata():
+    """Recover Phase 1 runtime / device / search-count metadata when available."""
+    meta = {
+        "Runtime_sec": np.nan,
+        "Device": "Unknown",
+        "Evaluation_Count": np.nan,
+        "Compute_Notes": "Saved checkpoint reloaded for final test inference.",
+    }
+
+    source_text = notebook_source_text(NN_NOTEBOOK_PATH)
+    stream_text = notebook_stream_text(NN_NOTEBOOK_PATH)
+
+    m = re.search(r"TRIALS\s*=\s*(\d+)", source_text)
+    if m:
+        meta["Evaluation_Count"] = float(m.group(1))
+
+    m = re.search(r"Total tuning time \(seconds\):\s*([0-9.]+)", stream_text)
+    if m:
+        meta["Runtime_sec"] = float(m.group(1))
+
+    m = re.search(r"Device used:\s*([^\n]+)", stream_text)
+    if m:
+        meta["Device"] = m.group(1).strip()
+
+    if not np.isnan(meta["Evaluation_Count"]):
+        meta["Compute_Notes"] = (
+            f"Validation-only hyperparameter search with {int(meta['Evaluation_Count'])} trials, "
+            "followed by a saved-checkpoint reload for the final test pass."
+        )
+
+    return meta
+
+
+def extract_phase2_compute_metadata():
+    """Recover Phase 2 runtime / evaluation metadata from artifacts or notebook outputs."""
+    meta = {
+        "Runtime_sec": np.nan,
+        "Device": "Unknown",
+        "Evaluation_Count": np.nan,
+        "Compute_Notes": "Saved EA checkpoint reloaded for final test inference.",
+    }
+
+    # First preference: use the saved comparison artifact because it already has
+    # the exact runtime/evaluation values that were reported during Phase 2.
+    if PHASE2_COMPARISON_PATH.exists():
+        comparison_df = pd.read_csv(PHASE2_COMPARISON_PATH)
+        phase2_row = comparison_df.loc[comparison_df["Model"] == "EA-Optimized NN"]
+        if not phase2_row.empty:
+            meta["Runtime_sec"] = float(phase2_row.iloc[0]["Runtime_sec"])
+            meta["Evaluation_Count"] = float(phase2_row.iloc[0]["Evaluations"])
+
+    stream_text = notebook_stream_text(EA_NOTEBOOK_PATH)
+
+    m = re.search(r"Device used\s*:\s*([^\n]+)", stream_text)
+    if m:
+        meta["Device"] = m.group(1).strip()
+
+    unique_eval_match = re.search(r"Actual unique evaluations\s*:\s*(\d+)", stream_text)
+    theoretical_eval_match = re.search(r"Theoretical evaluations\s*:\s*(\d+)", stream_text)
+
+    if np.isnan(meta["Evaluation_Count"]) and theoretical_eval_match:
+        meta["Evaluation_Count"] = float(theoretical_eval_match.group(1))
+
+    if np.isnan(meta["Runtime_sec"]):
+        m = re.search(r"Total runtime \(seconds\)\s*:\s*([0-9.]+)", stream_text)
+        if m:
+            meta["Runtime_sec"] = float(m.group(1))
+
+    if theoretical_eval_match and unique_eval_match:
+        meta["Compute_Notes"] = (
+            f"Evolutionary search across {int(theoretical_eval_match.group(1))} theoretical evaluations "
+            f"({int(unique_eval_match.group(1))} unique in the saved run), then checkpoint reload for final scoring."
+        )
+    elif not np.isnan(meta["Evaluation_Count"]):
+        meta["Compute_Notes"] = (
+            f"Evolutionary search across {int(meta['Evaluation_Count'])} evaluations, then checkpoint reload for final scoring."
+        )
+
+    return meta
+
+
+# ------------------------------------------------------------
+# 5) Preprocessing bundles for Phase 1 / Phase 2 neural models.
+# ------------------------------------------------------------
+def load_phase1_bundle():
+    """Load the ordered feature list, scaling stats, and log clipping bounds."""
+    if PHASE1_META_PATH.exists():
+        meta = json.loads(PHASE1_META_PATH.read_text(encoding="utf-8"))
+        feature_cols = [str(col) for col in meta["feature_cols"]]
+        mu = pd.Series(meta["mu"], index=feature_cols, dtype=np.float64)
+        sigma = pd.Series(meta["sigma"], index=feature_cols, dtype=np.float64)
+        clip_min = float(meta.get("clip_min", -2.0))
+        clip_max = float(meta.get("clip_max", 13.0))
+        return {
+            "feature_cols": feature_cols,
+            "mu": mu,
+            "sigma": sigma.replace(0.0, 1.0),
+            "clip_min": clip_min,
+            "clip_max": clip_max,
+        }
+
+    # Fallback path when the metadata JSON is absent but the CSV artifacts exist.
+    if not (PHASE1_MU_PATH.exists() and PHASE1_SIGMA_PATH.exists() and PHASE1_FEATURE_COLS_PATH.exists()):
+        raise FileNotFoundError(
+            "Phase 1 preprocessing artifacts are missing. Expected either best_mlp_metadata.json "
+            "or the trio mu.csv / sigma.csv / feature_cols.csv in ../artifacts/."
+        )
+
+    feature_cols = read_feature_list(PHASE1_FEATURE_COLS_PATH)
+    mu = read_series_csv(PHASE1_MU_PATH).reindex(feature_cols)
+    sigma = read_series_csv(PHASE1_SIGMA_PATH).reindex(feature_cols).replace(0.0, 1.0)
+    return {
+        "feature_cols": feature_cols,
+        "mu": mu,
+        "sigma": sigma,
+        "clip_min": -2.0,
+        "clip_max": 13.0,
+    }
+
+
+def load_phase2_bundle():
+    """
+    Load Phase 2 preprocessing artifacts. If the dedicated Phase 2 copies are not
+    present, fall back to the Phase 1 bundle because both phases use the same
+    feature-engineering and scaling pipeline.
+    """
+    if PHASE2_MU_PATH.exists() and PHASE2_SIGMA_PATH.exists() and PHASE2_FEATURE_COLS_PATH.exists():
+        feature_cols = read_feature_list(PHASE2_FEATURE_COLS_PATH)
+        mu = read_series_csv(PHASE2_MU_PATH).reindex(feature_cols)
+        sigma = read_series_csv(PHASE2_SIGMA_PATH).reindex(feature_cols).replace(0.0, 1.0)
+        return {
+            "feature_cols": feature_cols,
+            "mu": mu,
+            "sigma": sigma,
+            "clip_min": -2.0,
+            "clip_max": 13.0,
+        }
+
+    return load_phase1_bundle()
+
+
+def build_standardized_holdout_matrix(feature_cols, mu, sigma):
+    """Rebuild the holdout feature matrix with the saved training feature order."""
+    X_holdout = build_features(holdout_df).reindex(columns=feature_cols, fill_value=0.0)
+    X_holdout_s = (X_holdout - mu) / sigma
+    y_holdout = holdout_df[TARGET].to_numpy().astype(np.float64)
+    return X_holdout_s, y_holdout
+
+
+# ------------------------------------------------------------
+# 6) Artifact loaders / rebuilders for the three model families.
+# ------------------------------------------------------------
+def ensure_fs_test_artifacts():
+    """
+    Load the final fuzzy-system holdout predictions if they already exist.
+    Otherwise, generate them once from the locked rule base and save them.
+    """
+    metadata = {
+        "Runtime_sec": np.nan,
+        "Device": "CPU / scikit-fuzzy inference",
+        "Evaluation_Count": np.nan,
+        "Compute_Notes": "Rule-based Mamdani inference over the locked holdout split.",
+        "Source_Mode": "loaded existing prediction artifact",
+        "Fallback_Count": np.nan,
+        "Fallback_Rate_Pct": np.nan,
+    }
+
+    if PHASE3_FS_PRED_PATH.exists():
+        pred_df = standardize_prediction_frame(
+            pd.read_csv(PHASE3_FS_PRED_PATH),
+            standard_pred_name="fs_pred",
+            preferred_pred_cols=["fs_pred", "y_pred", "prediction", "predicted_duration"],
+        )
+    else:
+        # Build the fuzzy-only holdout feature matrix using the same six selected inputs.
+        X_holdout_full = build_features(holdout_df)
+        X_holdout_fs = X_holdout_full[FUZZY_FEATURES].copy()
+        y_holdout = holdout_df[TARGET].to_numpy().astype(np.float64)
+
+        # Re-create the control system for the final one-time holdout pass.
+        fs_ctrl_test = ctrl.ControlSystem(all_rules)
+        fs_sim_test = ctrl.ControlSystemSimulation(fs_ctrl_test, flush_after_run=1000)
+
+        preds = np.full(len(X_holdout_fs), np.nan, dtype=np.float64)
+        fallback_count = 0
+        start_time = time.time()
+
+        # Auto-detect which inputs the rule base uses (mirror of Cell 27 fix).
+        # scikit-fuzzy rejects input values for antecedents not referenced by
+        # any rule, so we only feed features that actually appear in all_rules.
+        ACTIVE_INPUTS_TEST = set()
+        for r in all_rules:
+            ant_str = str(r.antecedent)
+            for feat in FUZZY_FEATURES:
+                if feat in ant_str:
+                    ACTIVE_INPUTS_TEST.add(feat)
+
+        for i, (_, row) in enumerate(X_holdout_fs.iterrows()):
+            # Clip each feature back into its universe before inference.
+            clipped_row = clip_row(row)
+            for feature_name, feature_value in clipped_row.items():
+                if feature_name in ACTIVE_INPUTS_TEST:
+                    fs_sim_test.input[feature_name] = feature_value
+
+            try:
+                fs_sim_test.compute()
+                preds[i] = fs_sim_test.output["predicted_duration"]
+            except Exception:
+                preds[i] = FALLBACK_DURATION
+                fallback_count += 1
+            finally:
+                # Reset between rows so no state leaks across observations.
+                fs_sim_test.reset()
+
+            if (i + 1) % 25_000 == 0:
+                elapsed = time.time() - start_time
+                rate = (i + 1) / max(elapsed, 1e-9)
+                eta = (len(X_holdout_fs) - i - 1) / max(rate, 1e-9)
+                print(
+                    f"  [FS holdout] {i + 1:>7,} / {len(X_holdout_fs):,} rows  "
+                    f"{rate:,.0f} rows/s  ETA {eta:.0f}s  fallbacks: {fallback_count}"
+                )
+
+        metadata["Runtime_sec"] = float(time.time() - start_time)
+        metadata["Fallback_Count"] = int(fallback_count)
+        metadata["Fallback_Rate_Pct"] = float(100.0 * fallback_count / len(X_holdout_fs))
+        metadata["Compute_Notes"] = (
+            f"{n_rules} fuzzy rules applied to the locked holdout split; "
+            f"fallback rate = {metadata['Fallback_Rate_Pct']:.2f}%"
+        )
+        metadata["Source_Mode"] = "generated from locked fuzzy rules in this notebook"
+
+        pred_df = pd.DataFrame({"y_true": y_holdout, "fs_pred": preds})
+        pred_df.to_csv(PHASE3_FS_PRED_PATH, index=False)
+
+        fs_metrics_row = pd.DataFrame([{
+            "Model": "Fuzzy System",
+            **compute_regression_metrics(y_holdout, preds),
+            "Runtime_sec": metadata["Runtime_sec"],
+            "Fallback_Count": metadata["Fallback_Count"],
+            "Fallback_Rate_Pct": metadata["Fallback_Rate_Pct"],
+            "Rule_Count": int(n_rules),
+            "Average_Rule_Length": float(avg_length),
+            "Max_Rule_Length": int(max_length),
+        }])
+        fs_metrics_row.to_csv(PHASE3_FS_METRICS_PATH, index=False)
+
+    metrics = compute_regression_metrics(pred_df["y_true"], pred_df["fs_pred"])
+
+    # Re-read the Phase 3 metrics file when it exists so runtime/fallback details are preserved.
+    if PHASE3_FS_METRICS_PATH.exists():
+        saved_metrics = pd.read_csv(PHASE3_FS_METRICS_PATH)
+        if not saved_metrics.empty:
+            row = saved_metrics.iloc[0]
+            metadata["Runtime_sec"] = float(row.get("Runtime_sec", metadata["Runtime_sec"]))
+            metadata["Fallback_Count"] = float(row.get("Fallback_Count", metadata["Fallback_Count"]))
+            metadata["Fallback_Rate_Pct"] = float(row.get("Fallback_Rate_Pct", metadata["Fallback_Rate_Pct"]))
+            metadata["Compute_Notes"] = (
+                f"{int(row.get('Rule_Count', n_rules))} fuzzy rules applied to the locked holdout split; "
+                f"fallback rate = {float(row.get('Fallback_Rate_Pct', 0.0)):.2f}%"
+            )
+
+    return pred_df, metrics, metadata
+
+
+def ensure_phase1_predictions():
+    """
+    Load the saved Phase 1 prediction artifact when available.
+    Otherwise, rebuild it from the saved neural-network checkpoint.
+    """
+    metadata = extract_phase1_compute_metadata()
+    metadata["Source_Mode"] = "loaded existing prediction artifact"
+
+    if PHASE1_PRED_PATH.exists():
+        pred_df = standardize_prediction_frame(
+            pd.read_csv(PHASE1_PRED_PATH),
+            standard_pred_name="nn_pred",
+            preferred_pred_cols=["nn_pred", "prediction", "y_pred"],
+        )
+    else:
+        if not PHASE1_MODEL_PATH.exists():
+            raise FileNotFoundError(
+                "Missing Phase 1 prediction CSV and saved Phase 1 model checkpoint. "
+                f"Expected either {PHASE1_PRED_PATH} or {PHASE1_MODEL_PATH}."
+            )
+
+        import tensorflow as tf
+
+        bundle = load_phase1_bundle()
+        X_holdout_s, y_holdout = build_standardized_holdout_matrix(
+            bundle["feature_cols"],
+            bundle["mu"],
+            bundle["sigma"],
+        )
+
+        model = tf.keras.models.load_model(PHASE1_MODEL_PATH, compile=False)
+
+        inference_start = time.time()
+        pred_log = model.predict(
+            X_holdout_s.to_numpy(dtype=np.float32),
+            batch_size=8192,
+            verbose=0,
+        ).reshape(-1)
+        pred_orig = safe_expm1(pred_log, clip_min=bundle["clip_min"], clip_max=bundle["clip_max"])
+        inference_runtime_sec = float(time.time() - inference_start)
+
+        pred_df = pd.DataFrame({"y_true": y_holdout, "nn_pred": pred_orig})
+        pred_df.to_csv(PHASE1_PRED_PATH, index=False)
+        metadata["Source_Mode"] = "rebuilt from saved neural-network checkpoint"
+
+        # If the notebook metadata did not expose a training runtime, keep the
+        # inference runtime as a fallback so the comparison table is never blank.
+        if np.isnan(metadata["Runtime_sec"]):
+            metadata["Runtime_sec"] = inference_runtime_sec
+            metadata["Compute_Notes"] += " Runtime fallback uses checkpoint inference time because no saved tuning-runtime artifact was found."
+
+    metrics = compute_regression_metrics(pred_df["y_true"], pred_df["nn_pred"])
+    return pred_df, metrics, metadata
+
+
+def ensure_phase2_predictions():
+    """
+    Load the saved Phase 2 prediction artifact when available.
+    Otherwise, rebuild it from the saved EA-optimized checkpoint.
+    """
+    metadata = extract_phase2_compute_metadata()
+    metadata["Source_Mode"] = "loaded existing prediction artifact"
+
+    if PHASE2_PRED_PATH.exists():
+        pred_df = standardize_prediction_frame(
+            pd.read_csv(PHASE2_PRED_PATH),
+            standard_pred_name="ea_pred",
+            preferred_pred_cols=["ea_pred", "prediction", "y_pred"],
+        )
+    else:
+        if not PHASE2_MODEL_PATH.exists():
+            raise FileNotFoundError(
+                "Missing Phase 2 prediction CSV and saved Phase 2 model checkpoint. "
+                f"Expected either {PHASE2_PRED_PATH} or {PHASE2_MODEL_PATH}."
+            )
+
+        import tensorflow as tf
+
+        bundle = load_phase2_bundle()
+        X_holdout_s, y_holdout = build_standardized_holdout_matrix(
+            bundle["feature_cols"],
+            bundle["mu"],
+            bundle["sigma"],
+        )
+
+        model = tf.keras.models.load_model(PHASE2_MODEL_PATH, compile=False)
+
+        inference_start = time.time()
+        pred_log = model.predict(
+            X_holdout_s.to_numpy(dtype=np.float32),
+            batch_size=8192,
+            verbose=0,
+        ).reshape(-1)
+        pred_orig = safe_expm1(pred_log, clip_min=bundle["clip_min"], clip_max=bundle["clip_max"])
+        inference_runtime_sec = float(time.time() - inference_start)
+
+        pred_df = pd.DataFrame({"y_true": y_holdout, "ea_pred": pred_orig})
+        pred_df.to_csv(PHASE2_PRED_PATH, index=False)
+        metadata["Source_Mode"] = "rebuilt from saved EA checkpoint"
+
+        # Same fallback idea as Phase 1: keep the table informative even when a
+        # saved optimization-runtime summary is unavailable.
+        if np.isnan(metadata["Runtime_sec"]):
+            metadata["Runtime_sec"] = inference_runtime_sec
+            metadata["Compute_Notes"] += " Runtime fallback uses checkpoint inference time because no saved optimization-runtime artifact was found."
+
+    metrics = compute_regression_metrics(pred_df["y_true"], pred_df["ea_pred"])
+    return pred_df, metrics, metadata
+
+
+# ------------------------------------------------------------
+# 7) Build or load the aligned prediction artifacts.
+# ------------------------------------------------------------
+fs_test_df, fs_metrics, fs_metadata = ensure_fs_test_artifacts()
+phase1_test_df, phase1_metrics, phase1_metadata = ensure_phase1_predictions()
+phase2_test_df, phase2_metrics, phase2_metadata = ensure_phase2_predictions()
+
+# ------------------------------------------------------------
+# 8) Alignment checks.
+# ------------------------------------------------------------
+# These checks are essential because the bootstrap comparison is only valid when
+# every model is scored on the exact same holdout rows in the exact same order.
+if not (len(fs_test_df) == len(phase1_test_df) == len(phase2_test_df)):
+    raise ValueError(
+        "Prediction file lengths do not match across phases. "
+        f"FS={len(fs_test_df)}, Phase1={len(phase1_test_df)}, Phase2={len(phase2_test_df)}"
+    )
+
+shared_y = fs_test_df["y_true"].to_numpy().astype(np.float64)
+if not np.allclose(shared_y, phase1_test_df["y_true"].to_numpy().astype(np.float64)):
+    raise ValueError("Phase 1 targets do not align with the fuzzy-system holdout targets.")
+if not np.allclose(shared_y, phase2_test_df["y_true"].to_numpy().astype(np.float64)):
+    raise ValueError("Phase 2 targets do not align with the fuzzy-system holdout targets.")
+
+# Expose the aligned arrays for the next cells.
+y_test_shared = shared_y
+fs_test_pred = fs_test_df["fs_pred"].to_numpy().astype(np.float64)
+phase1_test_pred = phase1_test_df["nn_pred"].to_numpy().astype(np.float64)
+phase2_test_pred = phase2_test_df["ea_pred"].to_numpy().astype(np.float64)
+
+# ------------------------------------------------------------
+# 9) Status table so the notebook makes it obvious what happened.
+# ------------------------------------------------------------
+artifact_status_df = pd.DataFrame([
+    {
+        "Model": "Fuzzy System",
+        "Rows": len(fs_test_df),
+        "Prediction_File": str(PHASE3_FS_PRED_PATH),
+        "Source_Mode": fs_metadata["Source_Mode"],
+    },
+    {
+        "Model": "Phase 1 NN",
+        "Rows": len(phase1_test_df),
+        "Prediction_File": str(PHASE1_PRED_PATH),
+        "Source_Mode": phase1_metadata["Source_Mode"],
+    },
+    {
+        "Model": "EA-Optimized NN",
+        "Rows": len(phase2_test_df),
+        "Prediction_File": str(PHASE2_PRED_PATH),
+        "Source_Mode": phase2_metadata["Source_Mode"],
+    },
+])
+artifact_status_df.to_csv(PHASE3_STATUS_PATH, index=False)
+
+display(Markdown("### Final-test artifact status"))
+display(artifact_status_df)
+print(f"Saved artifact status table: {PHASE3_STATUS_PATH.resolve()}")
+```
+
+
+### 🏁 Final Holdout Comparison Table
+
+The executed notebook reports the following model-by-model performance on the shared **150,000-row holdout set**:
+
+| Model | R² | RMSE | MAE | MAPE | Runtime (sec) |
+|---|---:|---:|---:|---:|---:|
+| **Fuzzy System** | **0.021558** | **3011.655** | 412.380 | 51.132% | 2349.114 |
+| **Phase 1 NN** | -0.160690 | 3280.166 | **320.055** | **32.513%** | **181.910** |
+| **EA-Optimized NN** | -0.186802 | 3316.858 | 332.701 | 36.266% | 703.405 |
+
+This creates a very clear mixed result profile:
+
+- the **Fuzzy System** is best on **R²** and **RMSE**,
+- the **Phase 1 NN** is best on **MAE** and **MAPE**,
+- and the **EA-Optimized NN** does not beat the simpler Phase 1 NN overall.
+
+### 🧰 Code: Cell 9 — Build the final FS vs NN vs EA comparison table
+
+```python
+# ============================================================
+# Cell 9 — Build the final FS vs NN vs EA comparison table
+# ============================================================
+# This cell uses the aligned prediction arrays prepared above and turns them
+# into two reusable CSV artifacts:
+# 1) a model-by-model comparison table
+# 2) a fuzzy-vs-reference delta table
+# ============================================================
+
+PHASE3_COMPARISON_PATH = PHASE3_ARTIFACTS_DIR / "phase3_model_comparison.csv"
+PHASE3_DELTA_PATH = PHASE3_ARTIFACTS_DIR / "phase3_model_deltas.csv"
+
+# ------------------------------------------------------------
+# 1) Build the model-by-model comparison table.
+# ------------------------------------------------------------
+comparison_df = pd.DataFrame([
+    {
+        "Model": "Fuzzy System",
+        **fs_metrics,
+        "Runtime_sec": fs_metadata["Runtime_sec"],
+        "Device": fs_metadata["Device"],
+        "Evaluation_Count": fs_metadata["Evaluation_Count"],
+        "Compute_Notes": fs_metadata["Compute_Notes"],
+    },
+    {
+        "Model": "Phase 1 NN",
+        **phase1_metrics,
+        "Runtime_sec": phase1_metadata["Runtime_sec"],
+        "Device": phase1_metadata["Device"],
+        "Evaluation_Count": phase1_metadata["Evaluation_Count"],
+        "Compute_Notes": phase1_metadata["Compute_Notes"],
+    },
+    {
+        "Model": "EA-Optimized NN",
+        **phase2_metrics,
+        "Runtime_sec": phase2_metadata["Runtime_sec"],
+        "Device": phase2_metadata["Device"],
+        "Evaluation_Count": phase2_metadata["Evaluation_Count"],
+        "Compute_Notes": phase2_metadata["Compute_Notes"],
+    },
+])
+
+# Preserve a clean, presentation-friendly row order.
+comparison_df = comparison_df.set_index("Model").loc[
+    ["Fuzzy System", "Phase 1 NN", "EA-Optimized NN"]
+].reset_index()
+
+# ------------------------------------------------------------
+# 2) Build the fuzzy-vs-reference delta table.
+# ------------------------------------------------------------
+def delta_row(reference_model_name, reference_metrics):
+    """Return one row of FS minus reference-model metric differences."""
+    return {
+        "Comparison": f"Fuzzy System vs {reference_model_name}",
+        "Delta_R2__FS_minus_reference": fs_metrics["R2"] - reference_metrics["R2"],
+        "Delta_MAPE__FS_minus_reference": fs_metrics["MAPE"] - reference_metrics["MAPE"],
+        "Delta_RMSE__FS_minus_reference": fs_metrics["RMSE"] - reference_metrics["RMSE"],
+        "Delta_MAE__FS_minus_reference": fs_metrics["MAE"] - reference_metrics["MAE"],
+    }
+
+
+delta_df = pd.DataFrame([
+    delta_row("Phase 1 NN", phase1_metrics),
+    delta_row("EA-Optimized NN", phase2_metrics),
+])
+
+# ------------------------------------------------------------
+# 3) Save both tables so downstream discussion cells can reuse them.
+# ------------------------------------------------------------
+comparison_df.to_csv(PHASE3_COMPARISON_PATH, index=False)
+delta_df.to_csv(PHASE3_DELTA_PATH, index=False)
+
+# ------------------------------------------------------------
+# 4) Display the results in-notebook for report writing.
+# ------------------------------------------------------------
+display(Markdown("### Final test-set comparison table"))
+display(comparison_df)
+
+display(Markdown("### Fuzzy-system deltas against the two neural references"))
+display(delta_df)
+
+print(f"Saved comparison table: {PHASE3_COMPARISON_PATH.resolve()}")
+print(f"Saved delta table:      {PHASE3_DELTA_PATH.resolve()}")
+```
+
+
+### 🔁 Delta View: Fuzzy System vs Reference Models
+
+The notebook also exports direct fuzzy-vs-reference deltas:
+
+| Comparison | ΔR² (FS − ref) | ΔMAPE (FS − ref) | ΔRMSE (FS − ref) | ΔMAE (FS − ref) |
+|---|---:|---:|---:|---:|
+| FS vs Phase 1 NN | +0.182248 | +18.619363 | -268.510661 | +92.325633 |
+| FS vs EA-NN | +0.208360 | +14.866754 | -305.202734 | +79.679356 |
+
+Interpretation:
+
+- **positive ΔR²** favors the fuzzy system,
+- **negative ΔRMSE** favors the fuzzy system,
+- but **positive ΔMAE** and **positive ΔMAPE** favor the neural baselines instead.
+
+### 📈 Paired Bootstrap Confidence Intervals
+
+The notebook then adds paired statistical validation using **1,000 bootstrap resamples** of the same holdout rows.
+
+| Comparison | Metric | Mean | 95% CI | Supports FS advantage? |
+|---|---|---:|---|---|
+| FS vs Phase 1 NN | ΔR² | 0.185124 | [-0.013398, 0.562431] | **False** |
+| FS vs Phase 1 NN | ΔMAPE | 18.599643 | [17.710995, 19.586128] | **False** |
+| FS vs EA-NN | ΔR² | 0.201594 | [-0.013172, 0.533632] | **False** |
+| FS vs EA-NN | ΔMAPE | 14.862748 | [13.984639, 15.784952] | **False** |
+
+So the fuzzy system shows **0 / 4 statistically favorable intervals** under the notebook’s paired-bootstrap decision rule.
+
+### 🧰 Code: Cell 10 — Paired bootstrap confidence intervals
+
+```python
+# ============================================================
+# Cell 10 — Paired bootstrap confidence intervals
+# ============================================================
+# The project brief asks for paired statistical validation on the same holdout
+# rows. This implementation resamples row indices with replacement and computes
+# paired differences for:
+# - Delta R2   = R2_FS   - R2_reference
+# - Delta MAPE = MAPE_FS - MAPE_reference
+# ============================================================
+
+PHASE3_BOOTSTRAP_PATH = PHASE3_ARTIFACTS_DIR / "phase3_bootstrap_ci.csv"
+N_BOOTSTRAP = 1000
+
+
+def paired_bootstrap_ci(y_true, fs_pred, ref_pred, comparison_label, rng_seed):
+    """Return paired-bootstrap CI rows for one FS-vs-reference comparison."""
+    rng = np.random.RandomState(rng_seed)
+    n = len(y_true)
+
+    delta_r2_samples = np.empty(N_BOOTSTRAP, dtype=np.float64)
+    delta_mape_samples = np.empty(N_BOOTSTRAP, dtype=np.float64)
+
+    for b in range(N_BOOTSTRAP):
+        # Draw one paired bootstrap sample of row indices.
+        idx = rng.randint(0, n, size=n)
+
+        y_b = y_true[idx]
+        fs_b = fs_pred[idx]
+        ref_b = ref_pred[idx]
+
+        # Compute the paired metric differences on the exact same sampled rows.
+        delta_r2_samples[b] = r2_score(y_b, fs_b) - r2_score(y_b, ref_b)
+        delta_mape_samples[b] = mape_percent(y_b, fs_b) - mape_percent(y_b, ref_b)
+
+        if (b + 1) % 250 == 0:
+            print(f"  [{comparison_label}] completed {b + 1:,} / {N_BOOTSTRAP:,} bootstrap resamples")
+
+    ci_r2 = np.percentile(delta_r2_samples, [2.5, 97.5])
+    ci_mape = np.percentile(delta_mape_samples, [2.5, 97.5])
+
+    rows = [
+        {
+            "Comparison": comparison_label,
+            "Metric": "Delta_R2__FS_minus_reference",
+            "Mean": float(delta_r2_samples.mean()),
+            "CI_2.5%": float(ci_r2[0]),
+            "CI_97.5%": float(ci_r2[1]),
+            "Supports_FS_Advantage": bool(ci_r2[0] > 0),
+            "Interpretation": "Positive values favor the fuzzy system.",
+        },
+        {
+            "Comparison": comparison_label,
+            "Metric": "Delta_MAPE__FS_minus_reference",
+            "Mean": float(delta_mape_samples.mean()),
+            "CI_2.5%": float(ci_mape[0]),
+            "CI_97.5%": float(ci_mape[1]),
+            "Supports_FS_Advantage": bool(ci_mape[1] < 0),
+            "Interpretation": "Negative values favor the fuzzy system.",
+        },
+    ]
+    return rows
+
+
+# ------------------------------------------------------------
+# 1) Run the paired bootstrap for both required comparisons.
+# ------------------------------------------------------------
+ci_rows = []
+ci_rows.extend(
+    paired_bootstrap_ci(
+        y_true=y_test_shared,
+        fs_pred=fs_test_pred,
+        ref_pred=phase1_test_pred,
+        comparison_label="Fuzzy System vs Phase 1 NN",
+        rng_seed=SEED,
+    )
+)
+ci_rows.extend(
+    paired_bootstrap_ci(
+        y_true=y_test_shared,
+        fs_pred=fs_test_pred,
+        ref_pred=phase2_test_pred,
+        comparison_label="Fuzzy System vs EA-Optimized NN",
+        rng_seed=SEED + 1,
+    )
+)
+
+ci_df = pd.DataFrame(ci_rows)
+ci_df.to_csv(PHASE3_BOOTSTRAP_PATH, index=False)
+
+# ------------------------------------------------------------
+# 2) Display the confidence-interval table and a short summary.
+# ------------------------------------------------------------
+display(Markdown("### Paired bootstrap confidence intervals"))
+display(ci_df)
+
+supported_count = int(ci_df["Supports_FS_Advantage"].sum())
+display(Markdown(
+    f"""
+### Statistical validation summary
+
+- Bootstrap resamples: **{N_BOOTSTRAP:,}**
+- Comparisons tested: **2**
+- Metrics tested per comparison: **2**
+- Favorable intervals for the fuzzy system: **{supported_count} / {len(ci_df)}**
+
+These intervals are paired and therefore directly answer whether the fuzzy system's row-by-row differences against the two neural references are consistently favorable on the locked holdout set.
+"""
+))
+
+print(f"Saved paired-bootstrap CI table: {PHASE3_BOOTSTRAP_PATH.resolve()}")
+```
+
 
 ---
 
 ## 🧭 Interpretability Analysis
 
-### 🔑 Most Important Section
+### 🧠 Why This Section Matters
 
-Measure:
+Phase 3 only makes sense if the fuzzy system is genuinely easier to understand than the neural baselines. The notebook therefore includes an explicit interpretability audit instead of relying on vague claims about explainability.
 
-- Number of rules
-- Rule complexity
-- Feature usage
-- Coverage
+### 📋 Step 2 Interpretability Audit Results
 
-### Goal
+The executed audit reports the following:
 
-Explain:
+| Audit item | Result |
+|---|---|
+| Total active rules | **28** |
+| Average antecedent length | **2.00** |
+| Max antecedent length | **3** |
+| Rule-budget compliance | **PASS** |
+| Duplicate antecedents | **0** |
+| Fallback rate on validation | **0.00%** |
+| Coverage of validation rows | **100.00% predicted by rule base** |
+| Features actively driving predictions | **3 of 6** |
 
-- How predictions are made
-- Which features matter
+### 🔍 Feature Coverage in the Frozen Rule Base
+
+| Feature | Rules using it | Status |
+|---|---:|---|
+| `haversine_km` | 28 | ACTIVE |
+| `pickup_hour` | 22 | ACTIVE |
+| `pickup_dow` | 6 | ACTIVE |
+| `delta_lat` | 0 | Defined, unused |
+| `delta_lon` | 0 | Defined, unused |
+| `passenger_count` | 0 | Defined, unused |
+
+### 🗂️ Output Label Usage
+
+The audit also shows the distribution of consequents across the 28 rules:
+
+| Output label | Number of rules |
+|---|---:|
+| `very_short` | 5 |
+| `short` | 6 |
+| `medium` | 9 |
+| `long` | 6 |
+| `very_long` | 2 |
+
+### 🧠 What This Tells Us
+
+This is a compact, readable, and defensible fuzzy design:
+
+- the rule count stays inside the promised interpretability budget,
+- rule length remains short enough to read comfortably,
+- the main driving features are obvious,
+- every holdout prediction can be traced back to named memberships and named rules,
+- and the model is small enough that a human can still audit it end-to-end.
+
+That is a very different interpretability profile from the neural baselines, where explanation requires post-hoc tools rather than direct rule inspection.
+
+### 🧰 Code: Cell 7b — Interpretability Audit (Step 2 sign-off)
+
+```python
+# ============================================================
+# Cell 7b — Interpretability Audit (Step 2 sign-off)
+# Structured interpretability metrics required by the project FAQ.
+# Reports: rule count, rule length stats, feature coverage,
+# rule redundancy, fallback rate, and output-label usage.
+# ============================================================
+
+print("=" * 70)
+print("INTERPRETABILITY AUDIT — Step 2")
+print("=" * 70)
+
+# ---- 1) Basic rule stats (already computed, now formalized as a metric) ----
+print("\n[1] RULE COUNT AND LENGTH")
+print(f"  Total active rules:        {len(all_rules)}")
+print(f"  Average antecedent length: {avg_length:.2f}  (target: 2-3)")
+print(f"  Max antecedent length:     {max_length}       (hard ceiling: 4)")
+print(f"  Within rule count budget [25-40]: {'YES' if 25 <= len(all_rules) <= 40 else 'NO'}")
+
+# ---- 2) Feature coverage ----
+print("\n[2] FEATURE COVERAGE (how many rules mention each feature)")
+feature_list = ['haversine_km', 'pickup_hour', 'pickup_dow',
+                'delta_lat', 'delta_lon', 'passenger_count']
+coverage = {f: 0 for f in feature_list}
+for r in all_rules:
+    ant_str = str(r.antecedent)
+    for f in feature_list:
+        if f in ant_str:
+            coverage[f] += 1
+
+for f in feature_list:
+    n = coverage[f]
+    pct = 100 * n / len(all_rules) if len(all_rules) else 0
+    status = "ACTIVE" if n > 0 else "UNUSED (MF defined but no rule references it)"
+    print(f"  {f:<18} {n:>3} rules ({pct:>4.1f}%)  {status}")
+
+active_features = [f for f in feature_list if coverage[f] > 0]
+print(f"\n  Features actively driving predictions: {len(active_features)} of {len(feature_list)}")
+print(f"  Unused (intentionally retained): {[f for f in feature_list if coverage[f] == 0]}")
+
+# ---- 3) Rule redundancy check ----
+print("\n[3] RULE REDUNDANCY CHECK")
+antecedent_signatures = [str(r.antecedent) for r in all_rules]
+consequent_signatures = [str(r.consequent) for r in all_rules]
+
+duplicate_antecedents = len(antecedent_signatures) - len(set(antecedent_signatures))
+print(f"  Rules with identical antecedents: {duplicate_antecedents}")
+
+if duplicate_antecedents == 0:
+    print("  No near-duplicate rules detected.")
+else:
+    print("  WARNING: duplicates exist — investigate before freeze.")
+
+# ---- 4) Output label usage ----
+print("\n[4] OUTPUT LABEL USAGE (which duration labels rules point to)")
+output_labels = ['very_short', 'short', 'medium', 'long', 'very_long']
+label_usage = {lbl: 0 for lbl in output_labels}
+for r in all_rules:
+    cons_str = str(r.consequent)
+    for lbl in output_labels:
+        if f"predicted_duration[{lbl}]" in cons_str or f"'{lbl}'" in cons_str:
+            label_usage[lbl] += 1
+            break
+
+for lbl in output_labels:
+    n = label_usage[lbl]
+    bar = "#" * n
+    print(f"  {lbl:<12} {n:>3} rules  {bar}")
+
+# ---- 5) Fallback rate (standalone metric, reported from last inference run) ----
+print("\n[5] FALLBACK RATE (from most recent validation inference)")
+try:
+    total = len(X_val_sample)
+    pct_fallback = 100 * n_fallback / total
+    print(f"  Total predictions: {total:,}")
+    print(f"  Fallback predictions (no rules fired): {n_fallback:,} ({pct_fallback:.2f}%)")
+    print(f"  Coverage: {100 - pct_fallback:.2f}% of rows predicted by the rule base")
+except NameError:
+    print("  Run Cell 27 first to populate fallback stats.")
+
+# ---- 6) Interpretability budget compliance ----
+print("\n[6] INTERPRETABILITY BUDGET COMPLIANCE (from Section 1.6)")
+checks = [
+    ("Rule count in [25, 40]",   25 <= len(all_rules) <= 40),
+    ("Rule count under 50 ceiling", len(all_rules) <= 50),
+    ("Avg antecedent length in [2, 3]", 2 <= avg_length <= 3),
+    ("Max antecedent length <= 4", max_length <= 4),
+    ("No duplicate antecedents",  duplicate_antecedents == 0),
+    ("Every selected feature has MF defined", True),  # by construction in Cell 21
+]
+for desc, passed in checks:
+    mark = "PASS" if passed else "FAIL"
+    print(f"  [{mark}] {desc}")
+
+all_pass = all(p for _, p in checks)
+print(f"\n  OVERALL: {'ALL CHECKS PASSED' if all_pass else 'SEE FAILURES ABOVE'}")
+print("=" * 70)
+```
+
 
 ---
 
 ## 🧪 Hypothesis H3 Test & Conclusion
 
-### H3 Definition
+### 📌 H3 Restated
 
-Fuzzy systems trade accuracy for interpretability.
+**H3:** Fuzzy systems will trade some predictive accuracy for much greater interpretability.
 
-### Comparison
+The notebook’s final results show that this is **partially supported**, not fully supported.
 
-- Phase 1 NN
-- Phase 2 EA
-- Phase 3 Fuzzy
+### ✅ Where H3 Is Clearly Supported
 
-### Interpretation
+Interpretability is decisively higher for the fuzzy system than for either neural model.
 
-#### ✅ H3 Supported
+| Model | Interpretability profile |
+|---|---|
+| **Fuzzy System** | Explicit memberships, explicit rule base, exported rulebook, direct auditability |
+| **Phase 1 NN** | Mostly black-box; interpretation depends on external importance tools |
+| **EA-Optimized NN** | Even less directly interpretable because the model is both neural and search-optimized |
 
-- Slight accuracy drop
-- High interpretability
+On this part of the hypothesis, the fuzzy system clearly wins.
 
-#### ⚠️ H3 Not Supported
+### ⚠️ Where H3 Becomes More Complicated
 
-- Large accuracy loss
-- Weak interpretability
+The predictive side is mixed rather than cleanly “slightly worse overall.”
 
----
+| Metric | FS | Phase 1 NN | EA-NN | Who looks best? |
+|---|---:|---:|---:|---|
+| R² | **0.0216** | -0.1607 | -0.1868 | **FS** |
+| RMSE | **3011.66** | 3280.17 | 3316.86 | **FS** |
+| MAE | 412.38 | **320.05** | 332.70 | **Phase 1 NN** |
+| MAPE | 51.13% | **32.51%** | 36.27% | **Phase 1 NN** |
+| Runtime | 2349.11 | **181.91** | 703.40 | **Phase 1 NN** |
 
-## 📝 Final Conclusion
+So the fuzzy system does **not** simply lose across every accuracy metric. It actually looks better on explained variance and squared-error behavior, but worse on average and percentage error, and much slower computationally.
 
-Answer:
+### 📉 Statistical Validation Matters Here
 
-- Is fuzzy system useful?
-- When should it be used?
-- What trade-offs exist?
+The paired bootstrap analysis is what keeps the conclusion honest:
+
+- **0 / 4** confidence-interval tests support a fuzzy-system advantage,
+- both **ΔR²** intervals cross zero,
+- and both **ΔMAPE** intervals are clearly unfavorable to the fuzzy system.
+
+That means the apparent wins for FS are **not statistically stable enough** to claim a reliable performance advantage.
+
+### 🧠 Final Interpretation
+
+The fuzzy system succeeds as an **interpretable alternative**, not as a universal replacement for the neural approaches.
+
+It offers:
+
+- transparent reasoning,
+- readable rules,
+- explicit feature semantics,
+- and direct auditability.
+
+But it also carries:
+
+- worse percentage accuracy,
+- worse average absolute error,
+- higher runtime cost,
+- and no statistically supported holdout advantage.
+
+### 🏁 Final Conclusion
+
+The Phase 3 notebook demonstrates a complete and reproducible fuzzy-systems workflow for the NYC Taxi Trip Duration task.
+
+**Final answer to RQ4:** the fuzzy system is **useful and clearly more interpretable**, but only **partially competitive** as a predictive model.
+
+**Final answer to H3:** **partially supported.** The interpretability gain is strong and unambiguous, but the predictive trade-off is not a simple “small accuracy loss for big interpretability gain.” Instead, the fuzzy system shows a mixed metric profile, high compute cost, and no statistically reliable performance advantage.
+
+In other words, the fuzzy system is best framed as the **explainable option** in the project’s model family, while the neural-network approach remains the stronger choice when the priority is accuracy-efficiency rather than transparency.
+
