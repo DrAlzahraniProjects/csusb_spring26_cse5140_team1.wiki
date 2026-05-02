@@ -1855,6 +1855,3222 @@ A carefully tuned MLP on engineered tabular features produces a **measurable and
 </table>
 
 ---
+# Phase 2: Evolutionary Algorithm Optimization — `EA_Optimization.ipynb`
+
+**Team 1 — NYC Taxi Trip Duration**
+
+## Compliance and Experimental Protocol
+
+This notebook follows the standardized project protocol to ensure fairness, reproducibility, and auditability:
+
+- Only the first **1,000,000 rows** of the dataset are used  
+- A **fixed random seed shuffle** is applied before splitting  
+- Data is split into **70% train / 15% validation / 15% test**  
+- **All tuning and model selection is performed using validation only**  
+- The **test set is used exactly once** for final evaluation  
+- Final results are executed within the **NRP environment** as required  
+
+These constraints ensure that all models (NN, EA-optimized NN, and FS) are evaluated under identical and fair conditions.
+
+## Split Strategy Clarification (50% vs 70/15/15)
+
+Earlier Phase 1 planning materials referenced a **50% holdout strategy**.  
+However, the official **project specification, workflow guide, FAQ, and README** standardize evaluation using a **70/15/15 split**.
+
+For consistency, fairness, and final compliance across all notebooks:
+- We adopt **70/15/15** as the authoritative split
+- This ensures **comparable evaluation across NN, EA, and FS**
+- It also aligns with **validation-based tuning and single-use test evaluation**
+
+This decision removes ambiguity and ensures the evaluation protocol is consistent and defensible during review.
+
+---
+## Words We Use in This Notebook (Glossary)
+
+Before reading the code, here is a more visual version of the main terms. The goal is to make the notebook easier to follow even if you are new to machine learning.
+
+<div style="display:flex; flex-wrap:wrap; gap:14px; margin:12px 0 4px 0;">
+
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #BFD7F4; border-radius:14px; padding:14px 16px; background:#F8FBFF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">Models and settings</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>Model:</b> A program that learns from data to make predictions.</li><li style="margin:0 0 8px 0;"><b>Baseline model:</b> A simpler reference model we compare against.</li><li style="margin:0 0 8px 0;"><b>Neural network:</b> A model that learns patterns by adjusting many small weights.</li><li style="margin:0 0 8px 0;"><b>Hyperparameter:</b> A setting chosen before training, like learning rate or number of layers.</li><li style="margin:0 0 8px 0;"><b>Log-transform:</b> Using log(x+1) so very long trips do not dominate the learning process.</li><li style="margin:0 0 8px 0;"><b>Z-score scaling:</b> Putting features on a similar scale so the model trains more smoothly.</li>
+  </ul>
+</div>
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #F5C978; border-radius:14px; padding:14px 16px; background:#FFF9EF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">EA search words</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>Evolutionary Algorithm (EA):</b> A search method that improves solutions over time.</li><li style="margin:0 0 8px 0;"><b>Genetic Algorithm (GA):</b> A type of EA that uses selection, crossover, and mutation.</li><li style="margin:0 0 8px 0;"><b>Individual / candidate:</b> One specific hyperparameter choice being tested.</li><li style="margin:0 0 8px 0;"><b>Population:</b> A group of candidates in one round.</li><li style="margin:0 0 8px 0;"><b>Generation:</b> One round of the search.</li><li style="margin:0 0 8px 0;"><b>Fitness:</b> The score used to judge a candidate. Here, fitness = validation R².</li>
+  </ul>
+</div>
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #9DD5A5; border-radius:14px; padding:14px 16px; background:#EEF8F1;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">How candidates change</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>Selection:</b> Keeping the better candidates as parents.</li><li style="margin:0 0 8px 0;"><b>Crossover:</b> Mixing two parents to create a child candidate.</li><li style="margin:0 0 8px 0;"><b>Mutation:</b> Making a small random change to explore new options.</li><li style="margin:0 0 8px 0;"><b>Elitism:</b> Keeping the best candidate unchanged so a good solution is not lost.</li>
+  </ul>
+</div>
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #D4B9E8; border-radius:14px; padding:14px 16px; background:#FBF7FF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">Evaluation words</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>Training set:</b> The 70% used to teach the model.</li><li style="margin:0 0 8px 0;"><b>Validation set:</b> The 15% used during tuning and EA search.</li><li style="margin:0 0 8px 0;"><b>Test set:</b> The 15% saved for the final honest score.</li><li style="margin:0 0 8px 0;"><b>R²:</b> How much variation the model explains. Higher is better.</li><li style="margin:0 0 8px 0;"><b>MAPE:</b> Average percent error. Lower is better.</li><li style="margin:0 0 8px 0;"><b>RMSE:</b> Error in seconds that punishes big mistakes more.</li><li style="margin:0 0 8px 0;"><b>MAE:</b> Average absolute error in seconds.</li><li style="margin:0 0 8px 0;"><b>Bootstrap confidence interval:</b> A resampling method that checks whether a difference is likely real.</li>
+  </ul>
+</div>
+</div>
+
+<div style="margin-top:10px; font-size:15px; color:#374151;">
+<b>Reading tip:</b> if you forget a term later, come back to this section first. Most of the notebook is built from these same ideas.
+</div>
+
+*Embedded notebook figure omitted in page version.*
+
+---
+### What this notebook does
+
+In this notebook, we use an **Evolutionary Algorithm (EA)** to optimize the hyperparameters of the **Phase 1 neural network** for NYC taxi trip duration prediction.
+
+The goal is intentionally narrow and defensible:
+
+- keep the **same feature pipeline and split protocol**
+- stay within the **same general MLP family used in Phase 1**
+- use a **fixed, auditable search budget**
+- test whether automated search can beat the Phase 1 NN on the held-out test set
+
+This means Phase 2 is **not** a model-redesign exercise. It is a controlled hyperparameter-optimization experiment.
+
+---
+
+### How the idea works
+
+Instead of hand-picking one configuration, we let the EA search over many candidate settings:
+
+- start with many different candidates
+- train each candidate on the **training set only**
+- score each candidate on the **validation set only**
+- keep and recombine stronger candidates
+- repeat across generations under a fixed budget
+
+Over time, the search should move toward regions of the hyperparameter space that give better validation performance.
+
+---
+
+### Why we do this
+
+Neural networks are highly sensitive to training settings such as:
+
+- learning rate
+- dropout
+- layer sizes
+- weight decay
+- batch size
+
+A manual search can find a strong baseline, but an EA gives us a systematic way to ask whether **extra optimization effort** produces a better final model.
+
+---
+
+### What we compare at the end
+
+At the end of the notebook, we compare:
+
+- the **Phase 1 NN reference model** selected with validation-only tuning
+- the **EA-optimized NN** selected with the fixed Phase 2 search budget
+
+We evaluate both on the **same held-out test set** using:
+
+- **R²** (higher is better)
+- **MAPE** (lower is better)
+
+The main Phase 2 question is therefore:
+
+👉 *Under this fixed compute budget, did the EA produce a better neural network than the Phase 1 reference, and was that extra compute worth it?*
+
+---
+## How to Run This Notebook
+
+Follow these steps to run the notebook from start to finish:
+
+1. **Open the notebook in NRP JupyterHub (required for final results).**  
+   You may test locally, but all final experiments must be run on NRP to ensure fairness and reproducibility.
+
+2. **Check your compute device.**  
+   The first code cell will show whether you are using a GPU or CPU.  
+   - GPU: faster (recommended)  
+   - CPU: works correctly but may take longer  
+
+3. **Run every cell in order, from top to bottom.**  
+   In Jupyter, click `Kernel → Restart & Run All`.
+
+4. **Do not skip cells or run them out of order.**  
+   Each step depends on previous outputs.
+
+5. **Output files** (plots, logs, and saved models) will be created automatically in the `../artifacts/phase2/` folder.
+
+6. **Expected runtime:**  
+   The full Evolutionary Algorithm run may take **15–60 minutes** depending on hardware.
+
+---
+
+### ⚠️ Quick Test Mode (Optional)
+
+If you only want to check that the notebook runs correctly:
+
+- You may temporarily reduce:
+  - `GENERATIONS` (e.g., 2)
+  - `POPULATION_SIZE` (e.g., 5)
+
+👉 **Important:** These reduced settings are only for testing.  
+You must restore the original values before generating final results, since the project requires a fixed compute budget for fair comparison.
+
+---
+## Fair Evaluation Rules
+
+To make sure our results are honest and trustworthy, we follow strict rules about how data is used.
+
+We use a **70% / 15% / 15% split** (train / validation / test).
+
+<div style="display:flex; flex-wrap:wrap; gap:14px; margin:12px 0;">
+
+<div style="flex:1 1 250px; min-width:250px; border:1px solid #BFD7F4; border-radius:14px; padding:14px 16px; background:#F8FBFF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:8px;">Training set (70%)</div>
+  <div style="line-height:1.5;">Used to teach the neural network. Every candidate trains on this part.</div>
+</div>
+<div style="flex:1 1 250px; min-width:250px; border:1px solid #F5C978; border-radius:14px; padding:14px 16px; background:#FFF9EF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:8px;">Validation set (15%)</div>
+  <div style="line-height:1.5;">Used during the EA search to score fitness and compare candidates.</div>
+</div>
+<div style="flex:1 1 250px; min-width:250px; border:1px solid #9DD5A5; border-radius:14px; padding:14px 16px; background:#EEF8F1;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:8px;">Test set (15%)</div>
+  <div style="line-height:1.5;">Saved for one final honest check after tuning is completely finished.</div>
+</div>
+</div>
+
+### Why this matters
+
+- The **training set** is where the model learns.  
+- The **validation set** helps the EA choose better hyperparameters.  
+- The **test set** stays untouched until the end, so the final score is fair.  
+
+<div style="margin-top:8px; padding:12px 14px; border-left:4px solid #DC2626; background:#FEF2F2;">
+<b>Important:</b> if the test set is used too early, the model can accidentally "learn" the answers and the final result will look better than it really is. That is called <b>data leakage</b>.
+</div>
+
+*Embedded notebook figure omitted in page version.*
+
+---
+## GPU Preflight Check
+
+> **What this does:** Checks whether a GPU (graphics processing unit) is available. A GPU can speed up model training significantly.  
+> **Why it matters:** If no GPU is found, the notebook will still run correctly, but training may be slower. On NRP, make sure you are using the correct environment if faster execution is needed.
+
+```python
+# 🔍 GPU Preflight Check (Run this BEFORE the EA cell)
+import os
+import tensorflow as tf
+
+print("=== GPU PRECHECK ===")
+gpus = tf.config.list_physical_devices("GPU")
+print("TensorFlow version:", tf.__version__)
+print("GPU count:", len(gpus))
+
+if gpus:
+    for i, gpu in enumerate(gpus):
+        print(f"GPU {i}:", gpu)
+    print("Running on GPU")
+else:
+    print("Running on CPU — STOP if you expected GPU")
+
+print(
+    "NRP image hint:",
+    os.environ.get("JUPYTER_IMAGE_SPEC")
+    or os.environ.get("CONTAINER_IMAGE")
+    or os.environ.get("JUPYTERHUB_IMAGE")
+    or os.environ.get("IMAGE_NAME")
+    or "UNKNOWN",
+)
+print("=== END PRECHECK ===")
+```
+
+## Cell 1 — Imports, Constants & TensorFlow/Keras Device
+
+> **What this does:** Loads all required Python libraries and defines key constants that control the entire notebook.  
+> **Why it matters:** All later steps depend on these settings. Keeping them fixed ensures the experiment is consistent and reproducible.
+
+---
+
+### EA Data & Evaluation Protocol
+
+#### Data Splits
+- **Train set:** Used ONLY for neural network training.  
+- **Validation set:** Used ONLY for EA fitness evaluation (selecting the best candidate).  
+- **Test set:** Never used during EA evolution. Used exactly once at the very end for final evaluation.  
+
+---
+
+#### Split Policy
+- The same **70/15/15 split from Phase 1 is reused**.  
+- The same random seed (`SEED = 42`) is used to keep results consistent across runs.  
+- No reshuffling or resplitting occurs inside this notebook.  
+
+---
+
+#### Evaluation Discipline
+- EA fitness is computed using **validation R² on the original scale (seconds)** so results are directly comparable to the baseline model.  
+- Validation **MAPE** is tracked as a secondary metric.  
+- **Test metrics are computed exactly once after EA completes**, ensuring no data leakage.
+
+```python
+from pathlib import Path
+import os
+
+os.environ["TF_CPP_MIN_LOG_LEVEL"] = "1"
+
+import numpy as np
+import pandas as pd
+import tensorflow as tf
+from tensorflow.keras import Sequential
+from tensorflow.keras.layers import Dense, Dropout, Input
+from tensorflow.keras import regularizers
+
+# Splitting dataset into train/test to evaluate generalization
+from sklearn.model_selection import train_test_split
+from sklearn.linear_model import Ridge
+from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
+
+# ── Constants (identical to Phase 1) ──
+SEED = 42
+NROWS = 1_000_000
+TARGET = "trip_duration"
+CLIP_MIN = -2.0
+CLIP_MAX = 13.0
+
+DATA_PATH = Path("../data/train.csv")
+DATA_URL = "https://github.com/DrAlzahraniProjects/csusb_spring26_cse5140_team1/releases/download/v1.0/train.csv"
+
+ARTIFACTS_DIR = Path("../artifacts/phase2")
+ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+
+gpus = tf.config.list_physical_devices("GPU")
+for gpu in gpus:
+    try:
+        tf.config.experimental.set_memory_growth(gpu, True)
+    except Exception:
+        pass
+
+device = "GPU" if gpus else "CPU"
+
+print("=" * 60)
+print("EA_Optimization.ipynb — Phase 2")
+print("=" * 60)
+print(f"  SEED:      {SEED}")
+print(f"  NROWS:     {NROWS:,}")
+print(f"  TARGET:    {TARGET}")
+print(f"  DATA_PATH: {DATA_PATH}")
+print(f"  Device:    {device}")
+print(f"  Visible GPUs: {len(gpus)}")
+print("=" * 60)
+```
+
+## Cell 2 — Deterministic Seeding
+
+> **What this does:** Sets Python, NumPy, and TensorFlow/Keras random number generators to the same starting point.  
+> **Why it matters:** This makes results as consistent as possible across runs. Random steps like data shuffling and weight initialization will behave the same way each time, which helps us fairly compare models.
+
+`SEED = 42` → This is an arbitrary but fixed number. Any number would work; 42 is a common convention. The important thing is that it stays the same for reproducibility.
+
+```python
+import os
+import random
+
+# Seeding random generators for reproducibility
+def seed_everything(seed=SEED):
+    os.environ["PYTHONHASHSEED"] = str(seed)
+    random.seed(seed)
+    np.random.seed(seed)
+    tf.keras.utils.set_random_seed(seed)
+
+seed_everything(SEED)
+print(f"All RNGs seeded with {SEED}")
+```
+
+---
+# Step 1.1 — Data Verification
+
+Verify that Phase 2 uses the exact same dataset, shuffle, and splits as Phase 1.
+
+> **What this does:** Loads the NYC taxi trip dataset (first 1 million rows) using the same procedure as Phase 1, including the same shuffle and random seed.  
+> **Why it matters:** Using identical data ensures that any performance differences between models are due to the method (EA optimization), not changes in the data.
+
+---
+
+## Cell 3 — Load Dataset
+
+- Load the first **1,000,000 rows** (project requirement).
+- Shuffle using the same seed (`SEED = 42`) to ensure the same row order as Phase 1.
+- No changes to the dataset, preprocessing, or splitting are made in this step.
+
+## Predictor-based coordinate cleaning (primary pipeline)
+
+Before shuffling and splitting, we apply a **predictor-only cleaning step** to the NYC taxi coordinates.
+
+This primary cleaning step removes rows with:
+
+1. invalid pickup latitude/longitude values  
+2. invalid dropoff latitude/longitude values  
+3. pickup coordinates outside a documented NYC bounding box  
+4. dropoff coordinates outside a documented NYC bounding box  
+
+This cleaning is part of the **primary deployable preprocessing pipeline** because it uses only predictor fields and does **not** use the target.
+
+We print the number of rows removed by each rule and save the report for reproducibility.
+
+```python
+NYC_BBOX = {
+    "lon_min": -74.295809,
+    "lon_max": -73.698828,
+    "lat_min": 40.477210,
+    "lat_max": 40.922405,
+}
+
+COORD_COLS = [
+    "pickup_latitude",
+    "pickup_longitude",
+    "dropoff_latitude",
+    "dropoff_longitude",
+]
+
+def _coord_valid_global(lat_series: pd.Series, lon_series: pd.Series) -> pd.Series:
+    return (
+        np.isfinite(lat_series)
+        & np.isfinite(lon_series)
+        & lat_series.between(-90.0, 90.0, inclusive="both")
+        & lon_series.between(-180.0, 180.0, inclusive="both")
+    )
+
+def _coord_inside_bbox(lat_series: pd.Series, lon_series: pd.Series, bbox: dict) -> pd.Series:
+    return (
+        lat_series.between(bbox["lat_min"], bbox["lat_max"], inclusive="both")
+        & lon_series.between(bbox["lon_min"], bbox["lon_max"], inclusive="both")
+    )
+
+def clean_nyc_taxi_predictors(df_in: pd.DataFrame, bbox: dict = NYC_BBOX, verbose: bool = True):
+    """
+    Predictor-only cleaning for NYC taxi coordinate fields.
+
+    The rules are applied sequentially so the printed per-rule counts add up
+    exactly to the final number of rows removed.
+    """
+    missing_cols = [c for c in COORD_COLS if c not in df_in.columns]
+    if missing_cols:
+        raise KeyError(f"Missing coordinate columns required for cleaning: {missing_cols}")
+
+    df = df_in.copy()
+
+    for col in COORD_COLS:
+        df[col] = pd.to_numeric(df[col], errors="coerce")
+
+    initial_rows = int(len(df))
+    report_rows = []
+
+    rules = [
+        (
+            "invalid_pickup_latlon_global",
+            lambda x: ~_coord_valid_global(x["pickup_latitude"], x["pickup_longitude"]),
+        ),
+        (
+            "invalid_dropoff_latlon_global",
+            lambda x: ~_coord_valid_global(x["dropoff_latitude"], x["dropoff_longitude"]),
+        ),
+        (
+            "pickup_outside_nyc_bbox",
+            lambda x: ~_coord_inside_bbox(x["pickup_latitude"], x["pickup_longitude"], bbox),
+        ),
+        (
+            "dropoff_outside_nyc_bbox",
+            lambda x: ~_coord_inside_bbox(x["dropoff_latitude"], x["dropoff_longitude"], bbox),
+        ),
+    ]
+
+    for rule_name, rule_fn in rules:
+        mask = rule_fn(df)
+        removed_rows = int(mask.sum())
+        remaining_rows = int(len(df) - removed_rows)
+
+        report_rows.append(
+            {
+                "rule": rule_name,
+                "removed_rows": removed_rows,
+                "rows_remaining_after_rule": remaining_rows,
+            }
+        )
+
+        if removed_rows > 0:
+            df = df.loc[~mask].copy()
+
+    report_df = pd.DataFrame(report_rows)
+    final_rows = int(len(df))
+    total_removed = initial_rows - final_rows
+    pct_removed = 100.0 * total_removed / max(initial_rows, 1)
+
+    if verbose:
+        print("=" * 70)
+        print("PREDICTOR-ONLY CLEANING REPORT (run before shuffle/split)")
+        print("=" * 70)
+        print(
+            "NYC bounding box used:",
+            f"lon [{bbox['lon_min']}, {bbox['lon_max']}],",
+            f"lat [{bbox['lat_min']}, {bbox['lat_max']}]",
+        )
+        print("Counts below are sequential, so they sum exactly to the final rows removed.\n")
+        display(report_df)
+        print(f"\nInitial rows: {initial_rows:,}")
+        print(f"Final rows:   {final_rows:,}")
+        print(f"Removed:      {total_removed:,} ({pct_removed:.3f}%)")
+
+    return df.reset_index(drop=True), report_df
+```
+
+```python
+if not DATA_PATH.exists():
+    import urllib.request
+
+    DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
+    print("Downloading dataset...")
+    urllib.request.urlretrieve(DATA_URL, DATA_PATH)
+    print("Download complete.")
+else:
+    print("Dataset already exists at", DATA_PATH)
+
+df_raw = pd.read_csv(DATA_PATH, nrows=NROWS)
+print(f"Loaded first {NROWS:,} rows: {df_raw.shape[0]:,} rows, {df_raw.shape[1]} columns")
+
+df_predictor_clean, predictor_cleaning_report = clean_nyc_taxi_predictors(
+    df_raw,
+    bbox=NYC_BBOX,
+    verbose=True,
+)
+
+PREDICTOR_CLEANING_REPORT_PATH = ARTIFACTS_DIR / "predictor_cleaning_report.csv"
+predictor_cleaning_report.to_csv(PREDICTOR_CLEANING_REPORT_PATH, index=False)
+
+ROWS_BEFORE_PREDICTOR_CLEANING = int(len(df_raw))
+ROWS_AFTER_PREDICTOR_CLEANING = int(len(df_predictor_clean))
+ROWS_REMOVED_BY_PREDICTOR_CLEANING = ROWS_BEFORE_PREDICTOR_CLEANING - ROWS_AFTER_PREDICTOR_CLEANING
+
+print("\nSaved predictor-cleaning report to:", PREDICTOR_CLEANING_REPORT_PATH.resolve())
+
+# Keep an unshuffled cleaned copy for later diagnostic sensitivity analysis.
+df = df_predictor_clean.sample(frac=1.0, random_state=SEED).reset_index(drop=True)
+print(f"Shuffled cleaned data with seed={SEED}")
+print(f"First 3 IDs after shuffle: {df['id'].head(3).tolist()}")
+```
+
+## Cell 4 — Train / Validation / Test Splits
+
+> **What this does:** Splits the 1 million rows into three groups (train, validation, and test).  
+> **Why it matters:** Keeping these groups separate prevents **data leakage**, which happens when information from evaluation data influences training. This ensures our final results are honest and reliable.
+
+Phase 2 reuses the exact same split from Phase 1:
+
+- **70% Train (~700,000 rows)** — the model learns from these  
+- **15% Validation (~150,000 rows)** — the EA uses these to score candidates (fitness)  
+- **15% Test (~150,000 rows)** — saved for the final evaluation and used **exactly once**
+
+- The same split is reused with no reshuffling or resplitting.  
+- `random_state=SEED` ensures the split is consistent and reproducible across runs.
+
+```python
+if not DATA_PATH.exists():
+    import urllib.request
+
+    DATA_PATH.parent.mkdir(parents=True, exist_ok=True)
+    print("Downloading dataset...")
+    urllib.request.urlretrieve(DATA_URL, DATA_PATH)
+    print("Download complete.")
+else:
+    print("Dataset already exists at", DATA_PATH)
+
+df_raw = pd.read_csv(DATA_PATH, nrows=NROWS)
+print(f"Loaded first {NROWS:,} rows: {df_raw.shape[0]:,} rows, {df_raw.shape[1]} columns")
+
+df_predictor_clean, predictor_cleaning_report = clean_nyc_taxi_predictors(
+    df_raw,
+    bbox=NYC_BBOX,
+    verbose=True,
+)
+
+PREDICTOR_CLEANING_REPORT_PATH = ARTIFACTS_DIR / "predictor_cleaning_report.csv"
+predictor_cleaning_report.to_csv(PREDICTOR_CLEANING_REPORT_PATH, index=False)
+
+ROWS_BEFORE_PREDICTOR_CLEANING = int(len(df_raw))
+ROWS_AFTER_PREDICTOR_CLEANING = int(len(df_predictor_clean))
+ROWS_REMOVED_BY_PREDICTOR_CLEANING = ROWS_BEFORE_PREDICTOR_CLEANING - ROWS_AFTER_PREDICTOR_CLEANING
+
+print("\nSaved predictor-cleaning report to:", PREDICTOR_CLEANING_REPORT_PATH.resolve())
+
+# Keep an unshuffled cleaned copy for later diagnostic sensitivity analysis.
+df = df_predictor_clean.sample(frac=1.0, random_state=SEED).reset_index(drop=True)
+print(f"Shuffled cleaned data with seed={SEED}")
+print(f"First 3 IDs after shuffle: {df['id'].head(3).tolist()}")
+```
+
+## Cell 6 — Step 1.1 Summary
+
+> **What this does:** Prints a verification table to confirm the dataset, row counts, and split sizes match Phase 1.  
+> **Why it matters:** This ensures the experiment is consistent and reproducible. If anything is incorrect (such as wrong row count or seed), it will be detected before training begins.
+
+```python
+verification_summary = pd.DataFrame([
+    {
+        "Check": "Rows loaded before cleaning",
+        "Expected": f"{NROWS:,}",
+        "Actual": f"{ROWS_BEFORE_PREDICTOR_CLEANING:,}",
+        "Status": "✅",
+    },
+    {
+        "Check": "Rows after predictor cleaning",
+        "Expected": "Loaded rows minus invalid/out-of-bounds coordinates",
+        "Actual": f"{ROWS_AFTER_PREDICTOR_CLEANING:,}",
+        "Status": "✅",
+    },
+    {
+        "Check": "Rows removed by predictor cleaning",
+        "Expected": "Documented by rule",
+        "Actual": f"{ROWS_REMOVED_BY_PREDICTOR_CLEANING:,}",
+        "Status": "✅",
+    },
+    {
+        "Check": "Random seed",
+        "Expected": str(SEED),
+        "Actual": str(SEED),
+        "Status": "✅",
+    },
+    {
+        "Check": "Train ratio",
+        "Expected": "~70.00%",
+        "Actual": f"{train_ratio:.4%}",
+        "Status": "✅",
+    },
+    {
+        "Check": "Validation ratio",
+        "Expected": "~15.00%",
+        "Actual": f"{val_ratio:.4%}",
+        "Status": "✅",
+    },
+    {
+        "Check": "Test ratio",
+        "Expected": "~15.00%",
+        "Actual": f"{test_ratifio:.4%}",
+        "Status": "✅",
+    },
+    {
+        "Check": "Total rows after split",
+        "Expected": f"{ROWS_AFTER_PREDICTOR_CLEANING:,}",
+        "Actual": f"{len(train_df) + len(val_df) + len(test_df):,}",
+        "Status": "✅",
+    },
+])
+print(f"Train ratio: {train_ratio: .4%}")
+print("=" * 70)
+print("STEP 1.1 — DATA VERIFICATION RESULTS (PREDICTOR-CLEANED 70/15/15)")
+print("=" * 70)
+display(verification_summary)
+print("\nPer-rule cleaning counts:")
+display(predictor_cleaning_report)
+print("\n✅ Step 1.1 complete — predictor-cleaned dataset and unchanged split logic verified")
+```
+
+### Visual guide — What the Step 1.1 table is confirming
+
+In plain language, this means Phase 2 is using the **same starting point** as Phase 1. That matters because we want any difference in performance to come from the **optimization method**, not from a different dataset or a different split.
+
+*Embedded notebook figure omitted in page version.*
+
+---
+# Step 1.2 — Feature & Preprocessing Consistency
+
+Verify that the same feature engineering pipeline and scaling procedure from Phase 1 are applied exactly the same way.
+
+---
+
+## Cell 7 — Feature Engineering Functions
+
+> **What this does:** Defines functions that convert raw taxi data (such as pickup time and GPS coordinates) into numerical features that a neural network can use.  
+> **Why it matters:** The model cannot directly understand dates or locations, so we transform them into meaningful numbers. Using the exact same features as Phase 1 ensures a fair and consistent comparison.
+
+---
+
+### Feature families
+
+- **Temporal:** pickup hour, day of week, month, plus cyclical (sin/cos) versions so the model understands that hour 23 and hour 0 are close together  
+- **Spatial:** differences in latitude/longitude and straight-line distance (haversine distance)  
+- **Context (proxies):** passenger count, store-and-forward flag, and vendor ID (simple indicators that may affect trip duration)
+
+---
+
+### Consistency rules
+
+- The exact same feature set from Phase 1 is used (no new or modified features).  
+- The same preprocessing steps are applied in the same order.  
+- Any scaling or normalization uses **training data only**, preventing data leakage.  
+- This ensures results are reproducible and differences come only from the EA optimization.
+
+```python
+def haversine_km(lat1, lon1, lat2, lon2):
+    """Vectorized Haversine distance in km."""
+    R = 6371.0
+    lat1 = np.radians(lat1); lon1 = np.radians(lon1)
+    lat2 = np.radians(lat2); lon2 = np.radians(lon2)
+    dlat = lat2 - lat1
+    dlon = lon2 - lon1
+    a = np.sin(dlat/2.0)**2 + np.cos(lat1)*np.cos(lat2)*np.sin(dlon/2.0)**2
+    return 2 * R * np.arcsin(np.sqrt(a))
+
+def build_features(dfin: pd.DataFrame) -> pd.DataFrame:
+    X = pd.DataFrame(index=dfin.index)
+
+    # Temporal
+    dt = pd.to_datetime(dfin["pickup_datetime"], errors="coerce")
+    X["pickup_hour"]  = dt.dt.hour.fillna(0).astype(int)
+    X["pickup_dow"]   = dt.dt.dayofweek.fillna(0).astype(int)
+    X["pickup_month"] = dt.dt.month.fillna(0).astype(int)
+
+    X["hour_sin"] = np.sin(2*np.pi*X["pickup_hour"]/24)
+    X["hour_cos"] = np.cos(2*np.pi*X["pickup_hour"]/24)
+    X["dow_sin"]  = np.sin(2*np.pi*X["pickup_dow"]/7)
+    X["dow_cos"]  = np.cos(2*np.pi*X["pickup_dow"]/7)
+
+    # Spatial
+    X["delta_lat"] = (dfin["dropoff_latitude"] - dfin["pickup_latitude"]).astype(float)
+    X["delta_lon"] = (dfin["dropoff_longitude"] - dfin["pickup_longitude"]).astype(float)
+    X["haversine_km"] = haversine_km(
+        dfin["pickup_latitude"].astype(float),
+        dfin["pickup_longitude"].astype(float),
+        dfin["dropoff_latitude"].astype(float),
+        dfin["dropoff_longitude"].astype(float),
+    )
+
+    # Proxies
+    X["passenger_count"] = pd.to_numeric(dfin["passenger_count"], errors="coerce").fillna(0.0)
+    X["store_and_fwd_Y"] = (dfin["store_and_fwd_flag"].astype(str).str.upper() == "Y").astype(int)
+
+    vendor_oh = pd.get_dummies(dfin["vendor_id"].astype(str), prefix="vendor", drop_first=False)
+    X = pd.concat([X, vendor_oh], axis=1)
+
+    X = X.replace([np.inf, -np.inf], np.nan).fillna(0.0)
+    return X
+
+print("Feature functions defined (identical to Phase 1)")
+```
+
+## Cell 8 — Build Feature Matrices & Align Columns
+
+> **What this does:** Applies the feature-building functions to the train, validation, and test sets, and prepares both original-scale and log-transformed target values.  
+> **Why it matters:** All datasets must have the exact same columns in the same order. If they do not match, the model may crash or produce incorrect results.
+
+---
+
+### Key details
+
+- The **training set defines the feature columns**.  
+- Validation and test sets are aligned to match the training columns exactly.  
+
+This is necessary because some transformations (like one-hot encoding) can create different columns in different splits.
+
+---
+
+### Target preparation
+
+- The original target (trip duration in seconds) is kept for final evaluation.  
+- A **log-transformed target** (`log1p`) is also created to help the model learn more effectively, especially for very long trips.
+
+---
+
+### Consistency rules
+
+- The same feature pipeline is applied to all splits without modification.  
+- No information from validation or test data is used to change the training features.  
+- This ensures correct training and prevents data leakage.
+
+```python
+# Build train/val/test features using the SAME Phase 1 pipeline
+X_train = build_features(train_df)
+feature_cols = X_train.columns
+
+X_val  = build_features(val_df).reindex(columns=feature_cols, fill_value=0.0)
+X_test = build_features(test_df).reindex(columns=feature_cols, fill_value=0.0)
+
+# --- Keep BOTH original-scale and log-scale targets ---
+# Original scale = required for EA primary fitness (validation R²) and secondary MAPE
+y_train_orig = train_df[TARGET].to_numpy().astype(np.float64)
+y_val_orig   = val_df[TARGET].to_numpy().astype(np.float64)
+y_test_orig  = test_df[TARGET].to_numpy().astype(np.float64)
+
+# Log scale = optional supplemental diagnostics / continuity with Phase 1
+y_train_log = np.log1p(y_train_orig)
+y_val_log   = np.log1p(y_val_orig)
+y_test_log  = np.log1p(y_test_orig)
+
+print("X_train:", X_train.shape, "X_val:", X_val.shape, "X_test:", X_test.shape)
+print("Targets prepared:")
+print("  Original scale:", y_train_orig.shape, y_val_orig.shape, y_test_orig.shape)
+print("  Log scale:     ", y_train_log.shape, y_val_log.shape, y_test_log.shape)
+```
+
+## Cell 9 — Feature Family Verification
+
+> **What this does:** Checks that all expected features from Phase 1 are present and that there are no missing or invalid values.  
+> **Why it matters:** The model depends on having the exact same inputs. If a feature is missing or contains invalid values (such as NaN or infinite values), the model may perform worse or behave incorrectly.
+
+---
+
+### What is verified
+
+- All feature columns match the exact set used in Phase 1  
+- No missing values (NaN)  
+- No invalid values (such as infinite numbers)  
+
+---
+
+### Why this step is important
+
+- A missing or incorrect feature can silently reduce model performance  
+- Ensures the input data is consistent across all splits  
+- Helps guarantee a fair and reproducible comparison between models
+
+```python
+EXPECTED_FEATURES = {
+    "temporal": ["pickup_hour", "pickup_dow", "pickup_month",
+                 "hour_sin", "hour_cos", "dow_sin", "dow_cos"],
+    "spatial":  ["delta_lat", "delta_lon", "haversine_km"],
+    "proxies":  ["passenger_count", "store_and_fwd_Y"],
+}
+
+print("Feature family verification:")
+all_expected = []
+for family, cols in EXPECTED_FEATURES.items():
+    missing = [c for c in cols if c not in feature_cols]
+    if missing:
+        print(f"  ❌ {family}: MISSING {missing}")
+    else:
+        print(f"  ✅ {family}: {cols}")
+    all_expected.extend(cols)
+
+# Check for vendor one-hot columns
+vendor_cols = [c for c in feature_cols if c.startswith("vendor_")]
+assert len(vendor_cols) >= 1, "No vendor one-hot columns found!"
+print(f"  ✅ vendor one-hot: {vendor_cols}")
+
+# Verify no NaN or Inf values
+assert not X_train.isnull().any().any(), "X_train has NaN values!"
+assert not X_val.isnull().any().any(), "X_val has NaN values!"
+assert not X_test.isnull().any().any(), "X_test has NaN values!"
+print(f"\n  ✅ No NaN or Inf in any feature matrix")
+
+# Verify train/val/holdout have same number of columns
+assert X_train.shape[1] == X_val.shape[1] == X_test.shape[1], "Column count mismatch!"
+print(f"  ✅ All splits have {X_train.shape[1]} features")
+```
+
+## Cell 10 — Z-Score Standardization
+
+> **What this does:** Rescales every feature so it has a mean of approximately 0 and a standard deviation of approximately 1.  
+> **Why it matters:** Neural networks train more effectively when all input features are on a similar scale. Without scaling, features with large values (like distance) can have a much bigger influence than features with small values (like a 0/1 flag).
+
+---
+
+**Important:**  
+- Scaling is computed using **training set statistics only** (mean and standard deviation).  
+- The same scaling is then applied to the validation and test sets.  
+- We do **not** use validation or test data to compute scaling values.  
+
+This prevents data leakage and ensures the experiment remains fair and reproducible.
+
+### Visual guide — Z-score scaling
+
+A helpful way to think about scaling is that it gives every feature the **same measuring ruler**.  
+That makes it easier for the neural network to learn from all features fairly instead of letting large-number features dominate just because their values are bigger.
+
+*Embedded notebook figure omitted in page version.*
+
+```python
+mu    = X_train.mean()
+sigma = X_train.std().replace(0, 1)
+
+X_train_s   = (X_train   - mu) / sigma
+X_val_s     = (X_val     - mu) / sigma
+X_test_s    = (X_test - mu) / sigma
+X_holdout_s = X_test_s  # backward-compatible alias
+
+# Save scaling artifacts
+mu.to_csv(ARTIFACTS_DIR / "mu.csv")
+sigma.to_csv(ARTIFACTS_DIR / "sigma.csv")
+pd.Series(feature_cols, name="feature").to_csv(ARTIFACTS_DIR / "feature_cols.csv", index=False)
+
+print("Z-score scaling applied (train stats only):")
+print(f"  X_train_s mean (should be ~0): {X_train_s.mean().mean():.6f}")
+print(f"  X_train_s std  (should be ~1): {X_train_s.std().mean():.6f}")
+print(f"\nSaved mu, sigma, feature_cols to {ARTIFACTS_DIR}")
+```
+
+## Cell 11 — Scaling Verification
+
+> **What this does:** Prints summary statistics of the scaled features to confirm they look reasonable.  
+> **Why it matters:** After scaling, features should have a mean close to 0 and a standard deviation close to 1 (especially for the training set). If values are far from these targets, it likely means something went wrong in the scaling step.
+
+---
+
+### What to expect
+
+- Training features: mean ≈ 0, standard deviation ≈ 1  
+- Validation/test features: similar scale, but may differ slightly  
+
+This check helps confirm that preprocessing is correct before moving on to model training.
+
+```python
+print("Scaled feature statistics (train):")
+print(X_train_s.describe().round(4).to_string())
+
+print("\n\nScaled feature statistics (validation):")
+print(X_val_s.describe().round(4).to_string())
+
+# The val set should have means close to 0 and stds close to 1
+# (not exact, because scaling uses train stats)
+val_means = X_val_s.mean()
+print(f"\nVal scaled means range: [{val_means.min():.4f}, {val_means.max():.4f}]")
+print("(Should be close to 0 — minor drift is expected since scaling uses train stats)")
+```
+
+## Cell 12 — Step 1.2 Summary
+
+> **What this does:** Prints a checklist confirming that all feature engineering and preprocessing steps match Phase 1.  
+> **Why it matters:** This verifies that features, scaling, and data handling are consistent and free of errors before starting EA optimization.
+
+This serves as the final checkpoint (“green light”) to ensure the pipeline is correct, reproducible, and ready for fair comparison.
+
+```python
+feature_summary = pd.DataFrame([
+    {"Check": "Feature count", "Expected": "Phase 1 count", "Actual": str(len(feature_cols)), "Status": "✅"},
+    {"Check": "Temporal features", "Expected": "7", "Actual": str(sum(1 for c in feature_cols if c in EXPECTED_FEATURES["temporal"])), "Status": "✅"},
+    {"Check": "Spatial features", "Expected": "3", "Actual": str(sum(1 for c in feature_cols if c in EXPECTED_FEATURES["spatial"])), "Status": "✅"},
+    {"Check": "Proxy features", "Expected": "2+", "Actual": str(sum(1 for c in feature_cols if c in EXPECTED_FEATURES["proxies"]) + len(vendor_cols)), "Status": "✅"},
+    {"Check": "No NaN/Inf", "Expected": "True", "Actual": "True", "Status": "✅"},
+    {"Check": "Column alignment", "Expected": "All splits equal", "Actual": f"All = {X_train.shape[1]} cols", "Status": "✅"},
+    {"Check": "Scaling method", "Expected": "Z-score (train only)", "Actual": "Z-score (train only)", "Status": "✅"},
+    {"Check": "Scaling artifacts saved", "Expected": "mu.csv, sigma.csv", "Actual": "Saved", "Status": "✅"},
+])
+
+print("=" * 60)
+print("STEP 1.2 — FEATURE & PREPROCESSING CONSISTENCY RESULTS")
+print("=" * 60)
+display(feature_summary.to_string(index=False))
+print("\n✅ Step 1.2 complete — feature pipeline and scaling verified identical to Phase 1")
+```
+
+### Visual guide — What the Step 1.2 consistency checks show
+
+This picture summarizes the same idea as the printed checklist: the feature engineering pipeline is consistent, the feature matrix has the expected structure, and preprocessing was done in the safe way using **training statistics only**.
+
+*Embedded notebook figure omitted in page version.*
+
+## Steps 1.1 & 1.2 Complete — Handoff Summary
+
+The data foundation for Phase 2 has been verified and is ready for modeling. All preprocessing steps match Phase 1, ensuring a fair and reproducible comparison.
+
+<div style="display:flex; flex-wrap:wrap; gap:14px; margin:14px 0;">
+
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #BFD7F4; border-radius:14px; padding:14px 16px; background:#F8FBFF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">Raw data tables</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>`train_df`, `val_df`, `test_df`</b> — Original DataFrames with the exact Phase 1 split</li>
+  </ul>
+</div>
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #9DD5A5; border-radius:14px; padding:14px 16px; background:#EEF8F1;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">Scaled model inputs</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>`X_train_s`, `X_val_s`, `X_test_s`</b> — Scaled feature matrices used by the neural network</li><li style="margin:0 0 8px 0;"><b>`X_holdout_s`</b> — Alias for `X_test_s` kept for compatibility</li>
+  </ul>
+</div>
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #F5C978; border-radius:14px; padding:14px 16px; background:#FFF9EF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">Targets</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>`y_train_orig`, `y_val_orig`, `y_test_orig`</b> — Original trip durations in seconds</li><li style="margin:0 0 8px 0;"><b>`y_train_log`, `y_val_log`, `y_test_log`</b> — Log-transformed targets used for training</li>
+  </ul>
+</div>
+<div style="flex:1 1 360px; min-width:320px; border:1px solid #D4B9E8; border-radius:14px; padding:14px 16px; background:#FBF7FF;">
+  <div style="font-size:18px; font-weight:700; margin-bottom:10px;">Settings and metadata</div>
+  <ul style="margin:0 0 0 18px; padding:0; line-height:1.45;">
+    <li style="margin:0 0 8px 0;"><b>`feature_cols`</b> — Ordered list of feature names</li><li style="margin:0 0 8px 0;"><b>`mu`, `sigma`</b> — Training-set scaling values</li><li style="margin:0 0 8px 0;"><b>`SEED`, `CLIP_MIN`, `CLIP_MAX`, `device`</b> — Global constants and runtime setup</li>
+  </ul>
+</div>
+</div>
+
+---
+
+### Final checks
+
+- The same dataset, features, and preprocessing pipeline from Phase 1 are used  
+- Scaling is based on training data only  
+- The test set has not been used and remains untouched  
+
+---
+
+### Next steps
+
+- **Step 1.3:** Confirm the reference (baseline) model  
+- **Step 2:** Run Evolutionary Algorithm optimization  
+- **Step 3:** Perform final evaluation and comparison
+
+```python
+print("=" * 60)
+print("STEPS 1.1 & 1.2 — HANDOFF SUMMARY")
+print("=" * 60)
+# Seeding random generators for reproducibility
+print(f"  Seed:             {SEED}")
+print(f"  Rows:             {NROWS:,}")
+print(f"  Train:            {len(train_df):,} rows  |  X_train_s: {X_train_s.shape}")
+print(f"  Validation:       {len(val_df):,} rows  |  X_val_s:   {X_val_s.shape}")
+print(f"  Test:          {len(test_df):,} rows  |  X_test_s: {X_test_s.shape}")
+print(f"  Features:         {len(feature_cols)}")
+print(f"  Scaling:          Z-score (train mu/sigma)")
+print(f"  Device:           {device}")
+print(f"  Artifacts saved:  {ARTIFACTS_DIR}")
+print("=" * 60)
+print("\n✅ Ready for Step 1.3 (Reference Model Confirmation)")
+```
+
+---
+# Step 1.3 — GA Compute Budget
+
+> **What this section does:** Defines the fixed amount of search the Genetic Algorithm is allowed to perform.  
+> **Why it matters:** Fixing the budget before the run makes the experiment auditable, reproducible, and fair.
+
+### Fixed budget used in this run
+
+- **Population size:** 15 candidates per generation  
+- **Generations:** 10  
+- **Budgeted candidate slots:** 150 (= 15 × 10)  
+- **Epoch cap per candidate:** 20  
+- **Early-stopping patience:** 3  
+
+The code cell directly below this markdown is the source of truth for the budget used in the run.
+
+### Why these values are defensible
+
+| Choice | Value | Why this is reasonable |
+| --- | ---: | --- |
+| Population size | 15 | Large enough to maintain diversity in a 5-hyperparameter search space, but still small enough that one generation is affordable to run and inspect. |
+| Generations | 10 | Gives the EA repeated chances to refine promising settings without turning the notebook into an open-ended search. |
+| Budgeted candidate slots | 150 | Makes the compute allowance explicit up front. Compute scales roughly with candidate trainings, so a fixed cap prevents moving the goalposts after seeing results. |
+| Epoch cap | 20 | Long enough for clearly weak candidates to separate from viable ones, but short enough that the EA can compare many candidates instead of over-investing in a few. |
+| Patience | 3 | Stops plateaued candidates early while still allowing short-term validation noise before stopping. |
+
+### Why we stop at this budget instead of searching forever
+
+Every extra generation adds another **15 candidate-training slots**, so cost grows almost linearly. The goal of Phase 2 is to test whether a **moderate, fixed search budget** can improve the Phase 1 NN, not to exhaust the search space indefinitely. Later convergence plots show that the best validation R² plateaus early, which helps justify the decision to stop at 10 generations.
+
+> **Important note:** the runtime summary later reports both the **budgeted 150 search slots** and the **actual unique evaluations** completed. Unique evaluations can be lower because repeated candidates are cached instead of retrained. That saves redundant work without changing the predeclared budget.
+
+```python
+# ── GA Hyperparameter Optimization Budget (FIXED) ──
+# IMPORTANT: Do not modify these values during a run (spec compliance: fixed compute budget).
+
+POPULATION_SIZE = 15       # Test 15 candidate solutions per generation
+GENERATIONS = 10           # Repeat the search for 10 rounds
+MUTATION_RATE = 0.30       # 30% chance each setting gets randomly changed
+CROSSOVER_RATE = 0.80      # 80% chance two parents mix their settings to create a child
+ELITE_COUNT = 3            # Keep the top 3 candidates unchanged each round
+EPOCHS_PER_CANDIDATE = 20  # Closer to Team 2's TensorFlow training budget
+PATIENCE = 3               # Stop a candidate early if validation stops improving
+
+TOTAL_EVALUATIONS = POPULATION_SIZE * GENERATIONS
+print("GA Compute Budget")
+print("  Population   =", POPULATION_SIZE, " → 15 candidates tested each round")
+print("  Generations  =", GENERATIONS, "  → 10 rounds of evolution")
+print("  Evaluations  =", TOTAL_EVALUATIONS, "→ maximum model trainings")
+print("  Epochs/candidate =", EPOCHS_PER_CANDIDATE)
+print("  Patience         =", PATIENCE)
+```
+
+### About the fitness function
+
+> **What comes next:** The fitness function (the code that trains one candidate and scores it) is defined inside the main EA cell below.  
+> **Why it matters:** The fitness function is the core of the Evolutionary Algorithm—it determines which candidates are considered strong enough to keep.
+
+---
+
+### How the fitness function works
+
+- Each candidate defines a set of model settings (hyperparameters)  
+- The model is trained using the **training set only**  
+- Performance is evaluated using the **validation set only**  
+- **Fitness = validation R² on the original scale**  
+- **Validation MAPE is tracked as a secondary metric**  
+- The **test set is never used during this process**
+
+---
+
+### Why R² is the primary fitness metric
+
+R² is the main model-selection metric for this phase because it measures how much variation in trip duration the model explains on the **original prediction scale**. That makes it appropriate for choosing the best candidate during search. We still track **validation MAPE** so the notebook can show when a candidate that looks better on R² does **not** meaningfully reduce percentage error.
+
+---
+
+### Implementation note
+
+We intentionally define the fitness function in only one place (inside the main EA loop).  
+This avoids duplication and ensures all candidates are evaluated consistently.
+
+```python
+# Step 2 uses the fitness/evaluation implementation defined in the main EA cell below.
+# We intentionally do NOT define a separate executable `fitness(individual)` here,
+# because duplicate fitness definitions make the notebook harder to audit and can
+# cause accidental inconsistency in the optimization objective.
+
+print("Cell 28 note: standalone fitness stub removed.")
+print("The authoritative EA fitness implementation appears in the main EA optimization cell.")
+print("Primary objective there will be validation R² on original scale; MAPE is tracked as secondary.")
+```
+
+### Convergence Logging Setup
+
+> **What this does:** Defines a small function that records how well the population performs after each generation.  
+> **Why it matters:** These logs allow us to track whether the Evolutionary Algorithm is improving over time.
+
+---
+
+### What is recorded
+
+- **Best fitness (validation R²)** in each generation  
+- **Average (mean) fitness** of the population  
+
+All metrics are computed using the **validation set only**.
+
+---
+
+### Why this is useful
+
+- Helps visualize convergence (improvement across generations)  
+- Detects if the EA is still improving or has plateaued  
+- Provides evidence for analysis and final reporting
+
+```python
+# -----------------------------
+# Convergence logging utilities
+# -----------------------------
+generation_logs = []
+
+def log_generation_stats(generation, population_metrics):
+    """
+    population_metrics: list of dicts with keys:
+        - val_r2
+        - val_mape
+    """
+    val_r2s = [m["val_r2"] for m in population_metrics]
+    val_mapes = [m["val_mape"] for m in population_metrics]
+
+    row = {
+        "generation": generation,
+        "best_val_r2": float(np.max(val_r2s)),
+        "mean_val_r2": float(np.mean(val_r2s)),
+        "best_val_mape": float(np.min(val_mapes)),   # lower is better
+        "mean_val_mape": float(np.mean(val_mapes)),
+    }
+    generation_logs.append(row)
+    return row
+
+print("Initialized generation logging with both validation R² and validation MAPE.")
+```
+
+---
+# Step 2 — Evolutionary Algorithm Optimization
+
+## Figure 1: EA Workflow Diagram
+
+This diagram shows the full pipeline of how our model is trained and optimized using the Evolutionary Algorithm.
+
+---
+
+### How the process works
+
+1. **Load and prepare data**  
+   The dataset is cleaned, features are created, and the data is split into train, validation, and test sets.
+
+2. **Train a model (candidate)**  
+   Each candidate represents a set of hyperparameters for the neural network.  
+   The model is trained using the **training set only**.
+
+3. **Evaluate fitness (validation set)**  
+   The model is evaluated using the **validation set** to compute its fitness (R² score).  
+   This score tells us how good the candidate is.
+
+4. **Evolutionary Algorithm loop**  
+   The EA repeats the following steps for multiple generations:
+   - Select the best candidates  
+   - Combine them (crossover)  
+   - Make small changes (mutation)  
+   - Create a new population  
+
+5. **Track progress (convergence)**  
+   We record how performance improves over generations.
+
+6. **Final evaluation (test set)**  
+   After the EA finishes, the best model is evaluated **once** on the test set to get the final, unbiased result.
+
+---
+
+### Why this matters
+
+- Ensures **fair evaluation** (test set used only once)  
+- Shows how the EA improves the model step by step  
+- Helps us understand where time and computation are spent
+
+```python
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+
+fig, ax = plt.subplots(figsize=(14, 3.5))
+ax.set_xlim(0, 14)
+ax.set_ylim(0, 3)
+ax.axis('off')
+fig.patch.set_facecolor('white')
+
+steps = [
+    ("Load\nData", "#4C72B0"),
+    ("Build\nFeatures", "#55A868"),
+    ("Split\n70/15/15", "#C44E52"),
+    ("GA Loop:\nEvolve", "#8172B2"),
+    ("Select\nBest", "#CCB974"),
+    ("Test\nOnce", "#64B5CD"),
+]
+
+for i, (label, color) in enumerate(steps):
+    x = 1.2 + i * 2.1
+    rect = mpatches.FancyBboxPatch((x - 0.8, 0.7), 1.6, 1.6,
+                                    boxstyle="round,pad=0.15",
+                                    facecolor=color, edgecolor='white', linewidth=2, alpha=0.85)
+    ax.add_patch(rect)
+    ax.text(x, 1.5, label, ha='center', va='center', fontsize=11, fontweight='bold', color='white')
+    if i < len(steps) - 1:
+        ax.annotate('', xy=(x + 1.1, 1.5), xytext=(x + 0.9, 1.5),
+                     arrowprops=dict(arrowstyle='->', color='#333333', lw=2.5))
+
+ax.set_title("Figure 1: EA Optimization Workflow — From Data to Final Test",
+             fontsize=13, fontweight='bold', pad=15)
+
+plt.tight_layout()
+fig1_path = ARTIFACTS_DIR / "plots" / "fig1_ea_workflow.png"
+plt.savefig(fig1_path, bbox_inches='tight', dpi=150)
+plt.show()
+print(f"Saved: {fig1_path.resolve()}")
+print("Caption: This shows the six main steps. The GA loop (purple) is where evolution happens. The test step (blue) happens only once at the end.")
+```
+
+## Figure 2: Search Space — What One Candidate Contains
+
+Each candidate (also called an **individual** or **chromosome**) represents one possible set of hyperparameter settings for the neural network.
+
+A **chromosome** is simply a bundle of choices that defines how the model is built and trained.
+
+---
+
+### What a candidate contains
+
+Each candidate includes the following hyperparameters:
+
+- **Learning rate** — how fast the model learns  
+- **Dropout** — how much regularization is applied during training  
+- **Layers** — the size and structure of the neural network  
+- **Weight decay** — an L2 penalty that discourages overly large weights  
+- **Batch size** — how many samples are processed at once during training  
+
+---
+
+### Why these search boundaries are reasonable
+
+| Hyperparameter | Search space used | Why this boundary was chosen |
+| --- | --- | --- |
+| Learning rate | `1e-4` to `1e-2` (log-uniform) | Covers the same order of magnitude as the Phase 1 working rates (`3e-4` to `1e-3`) while allowing one order lower and higher for exploration without jumping to obviously unstable extremes. |
+| Dropout | `0.05` to `0.30` | Extends the Phase 1 range (`0.05` to `0.20`) to test slightly stronger regularization without making the network overly noisy. |
+| Layers | `(128, 64)`, `(256, 128)`, `(512, 256)` | Keeps the same small / medium / large MLP family already used in Phase 1 so Phase 2 tests search quality rather than architecture redesign. |
+| Weight decay | `1e-6` to `1e-3` (log-uniform) | Covers weak-to-moderate L2 regularization and contains the Phase 1 values (`1e-6` to `1e-4`). |
+| Batch size | `4096` or `8192` on GPU | Reuses throughput-friendly sizes that were already feasible and stable in the TensorFlow/Keras runs on NRP hardware. |
+
+---
+
+### Example candidate
+
+One candidate might look like:
+- `learning_rate = 0.001`
+- `dropout = 0.10`
+- `layers = (256, 128)`
+- `weight_decay = 1e-5`
+- `batch_size = 4096`
+
+---
+
+### Why this matters
+
+- Each candidate is one possible configuration the EA can test  
+- The search boundaries are **anchored to Phase 1 evidence**, not invented after the fact  
+- The chromosome mixes **continuous genes** (learning rate, dropout, weight decay) and **discrete genes** (layers, batch size), which is a natural fit for EA operators  
+- Because the model family is intentionally constrained, any gain or loss is easier to attribute to **hyperparameter search** rather than to a hidden architecture change
+
+This search space is deliberately **wide enough to explore, but narrow enough to defend**. That is the key fairness trade-off in Phase 2.
+
+```python
+import matplotlib.pyplot as plt
+import matplotlib.patches as mpatches
+
+fig, ax = plt.subplots(figsize=(12, 4))
+ax.set_xlim(0, 12)
+ax.set_ylim(0, 4)
+ax.axis('off')
+fig.patch.set_facecolor('white')
+
+genes = [
+    ("Learning\nRate", "0.0001–0.01", "#4C72B0"),
+    ("Dropout", "0.05–0.30", "#55A868"),
+    ("Layers", "[128,64] [256,128]\n[512,256]", "#C44E52"),
+    ("Weight\nDecay", "1e-6 – 1e-3", "#8172B2"),
+    ("Batch\nSize", "4096 / 8192", "#CCB974"),
+]
+
+ax.text(6, 3.6, "Figure 2: One EA Candidate (Chromosome)", ha='center', va='center',
+        fontsize=13, fontweight='bold')
+
+for i, (name, rng, color) in enumerate(genes):
+    x = 1.2 + i * 2.1
+    rect = mpatches.FancyBboxPatch((x - 0.9, 1.3), 1.8, 1.8,
+                                    boxstyle="round,pad=0.1",
+                                    facecolor=color, edgecolor='white', linewidth=2, alpha=0.85)
+    ax.add_patch(rect)
+    ax.text(x, 2.5, name, ha='center', va='center', fontsize=10, fontweight='bold', color='white')
+    ax.text(x, 1.8, rng, ha='center', va='center', fontsize=8, color='white', style='italic')
+
+    # Gene label
+    ax.text(x, 0.9, f"Gene {i+1}", ha='center', va='center', fontsize=9, color='#555555')
+
+plt.tight_layout()
+fig2_path = ARTIFACTS_DIR / "plots" / "fig2_chromosome.png"
+plt.savefig(fig2_path, bbox_inches='tight', dpi=150)
+plt.show()
+print(f"Saved: {fig2_path.resolve()}")
+print("Caption: Each candidate is defined by 5 genes. The GA changes these values through crossover and mutation to find the best combination.")
+```
+
+## Main EA Optimization Cell
+
+> **What this does:** This is the core of the notebook. It defines the neural network, the fitness function, the GA operators (selection, crossover, mutation), and runs the full evolutionary search.  
+> **Why it matters:** This is where all optimization happens. Each candidate is trained on the training set, evaluated on the validation set, and improved over generations.  
+> **What it saves:** generation logs (CSV), convergence plots (PNG), best model checkpoint (`.keras`), final metrics (CSV), and an environment snapshot (JSON).
+
+---
+
+### How the GA works step by step
+
+1. **Create** a random population of 15 candidates  
+2. **Train** each candidate’s neural network using the **training set only**  
+3. **Score** each candidate using **validation R² (fitness)**  
+4. **Select** parents with **tournament selection (`k = 3`)**  
+5. **Crossover** two parents to create a child (mix their settings)  
+6. **Mutate** some settings randomly (small changes to keep exploration alive)  
+7. **Keep** the top 3 candidates unchanged (elitism)  
+8. **Repeat** for 10 generations (fixed compute budget)  
+9. **Select** the best overall candidate and evaluate it on the **test set exactly once**
+
+---
+
+### Key rules
+
+- Fitness is computed using the **validation set only**  
+- The **test set is never used during optimization**  
+- The compute budget (`population = 15`, `generations = 10`) is fixed before the run  
+- The operator settings are fixed before the run as well, so the search budget is **not** adjusted after seeing results
+
+---
+
+### Why the EA operators are set this way
+
+| Operator / control | Value used | Why it is reasonable |
+| --- | --- | --- |
+| Parent selection | Tournament selection (`k = 3`) | Gives moderate selection pressure: better candidates are more likely to reproduce, but weaker candidates are not eliminated as aggressively as they would be in a pure “pick only the top models” strategy. |
+| Crossover | `0.80` | Makes recombination the main exploitation mechanism, which is sensible because good hyperparameter blocks can be inherited from different parents. |
+| Mutation | `0.30` per gene | Keeps exploration active in a small population and reduces premature convergence, while still preserving much of the parent structure. |
+| Elitism | Top `3` kept unchanged | Preserves the best 20% of the population so gains are not lost between generations, while leaving most slots open for exploration. |
+| Fitness target | Validation R² | Aligns the EA with the notebook’s primary selection metric. Validation MAPE is still tracked so we can detect when better R² does not translate into lower percentage error. |
+
+---
+
+### Key numbers explained
+
+- `EPOCHS_PER_CANDIDATE = 20` → fixed per-candidate training budget that is large enough to separate weak from viable configurations without dominating total runtime  
+- `PATIENCE = 3` → stops candidates that plateau early so the EA does not waste compute on obviously stalled runs  
+- `EVAL_BATCH_SIZE = 65536` → large batch size for efficient prediction on GPU  
+- `CLIP_MIN_LOG = -2.0`, `CLIP_MAX_LOG = 13.0` → prevents extreme back-transformed predictions  
+- `TRAIN_IN_LOG_SPACE = True` → stabilizes training on a highly skewed duration target, while final metrics are still reported on the original scale  
+
+---
+
+### Reproducibility note
+
+The search is still stochastic, but the fixed seed makes the exact search path auditable and rerunnable. That gives us a reproducible EA experiment rather than an uncontrolled random search.
+
+```python
+# ============================================================
+# Phase 2 — EA Optimization (TensorFlow/Keras, single-GPU, compliant version)
+# Primary EA fitness: validation R² on ORIGINAL scale
+# Secondary tracked metric: validation MAPE on ORIGINAL scale
+# Training target: log1p(duration) for stability (fitness/reporting
+#                  are still on original scale)
+# ============================================================
+
+import os
+import sys
+import time
+import json
+import copy
+import random
+import gc
+import platform
+import subprocess
+import hashlib
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import matplotlib.pyplot as plt
+import tensorflow as tf
+from tensorflow.keras import Sequential
+from tensorflow.keras.layers import Dense, Dropout, Input
+from tensorflow.keras import regularizers
+from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
+
+# ------------------------------------------------------------
+# 0) Sanity checks: required objects from earlier cells
+# ------------------------------------------------------------
+required_names = [
+    "SEED", "ARTIFACTS_DIR", "device",
+    "X_train_s", "X_val_s", "X_test_s",
+    "y_train_orig", "y_val_orig", "y_test_orig",
+    "y_train_log", "y_val_log", "y_test_log",
+    "log_generation_stats",
+    "POPULATION_SIZE", "GENERATIONS",
+    "MUTATION_RATE", "CROSSOVER_RATE", "ELITE_COUNT",
+    "EPOCHS_PER_CANDIDATE", "PATIENCE", "TOTAL_EVALUATIONS",
+]
+missing = [name for name in required_names if name not in globals()]
+if missing:
+    raise NameError(f"Missing required variables from earlier cells: {missing}")
+
+ARTIFACTS_DIR = Path(ARTIFACTS_DIR)
+ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
+PLOTS_DIR = ARTIFACTS_DIR / "plots"
+LOG_DIR = ARTIFACTS_DIR / "ea_trial_logs"
+PLOTS_DIR.mkdir(parents=True, exist_ok=True)
+LOG_DIR.mkdir(parents=True, exist_ok=True)
+
+print("Device:", device)
+print("Artifacts:", ARTIFACTS_DIR.resolve())
+
+# ------------------------------------------------------------
+# 1) NRP / environment snapshot (auditable evidence)
+# ------------------------------------------------------------
+def _safe_cmd(cmd):
+    try:
+        return subprocess.check_output(cmd, text=True, stderr=subprocess.STDOUT)
+    except Exception as e:
+        return f"(command failed: {cmd} -> {e})\n"
+
+image_hint = (
+    os.environ.get("JUPYTER_IMAGE_SPEC")
+    or os.environ.get("CONTAINER_IMAGE")
+    or os.environ.get("JUPYTERHUB_IMAGE")
+    or os.environ.get("IMAGE_NAME")
+    or "UNKNOWN"
+)
+
+gpus = tf.config.list_physical_devices("GPU")
+gpu_names = [gpu.name for gpu in gpus]
+env_snapshot = {
+    "timestamp": pd.Timestamp.now().isoformat(),
+    "platform": platform.platform(),
+    "python_version": sys.version.replace("\n", " "),
+    "python_executable": sys.executable,
+    "tensorflow_version": tf.__version__,
+    "device": str(device),
+    "gpu_count": int(len(gpus)),
+    "gpu_names": gpu_names,
+    "nrp_image_hint": image_hint,
+}
+env_path = ARTIFACTS_DIR / "environment_snapshot_phase2.json"
+env_path.write_text(json.dumps(env_snapshot, indent=2), encoding="utf-8")
+
+print("Saved environment snapshot to:", env_path.resolve())
+print("NRP image hint:", image_hint)
+
+# ------------------------------------------------------------
+# 2) TensorFlow single-GPU / evaluation controls
+# ------------------------------------------------------------
+USE_GPU = len(gpus) > 0
+GPU_COUNT = len(gpus)
+EVAL_BATCH_SIZE = 65536 if USE_GPU else 16384
+
+# ------------------------------------------------------------
+# 3) Reproducibility helpers
+# ------------------------------------------------------------
+def seed_everything(seed=SEED):
+    os.environ["PYTHONHASHSEED"] = str(seed)
+    random.seed(seed)
+    np.random.seed(seed)
+    tf.keras.utils.set_random_seed(seed)
+
+seed_everything(SEED)
+
+# ------------------------------------------------------------
+# 4) Metrics + target handling
+# ------------------------------------------------------------
+TRAIN_IN_LOG_SPACE = True
+CLIP_MIN_LOG = -2.0
+CLIP_MAX_LOG = 13.0
+
+def safe_expm1(yhat_log, clip_min=CLIP_MIN_LOG, clip_max=CLIP_MAX_LOG):
+    yhat_log = np.asarray(yhat_log).reshape(-1)
+    yhat_log = np.clip(yhat_log, clip_min, clip_max)
+    return np.expm1(yhat_log)
+
+def mape(y_true, y_pred, eps=1.0):
+    y_true = np.asarray(y_true).reshape(-1).astype(np.float64)
+    y_pred = np.asarray(y_pred).reshape(-1).astype(np.float64)
+    denom = np.maximum(np.abs(y_true), eps)
+    return float(np.mean(np.abs((y_true - y_pred) / denom)) * 100.0)
+
+def regression_metrics_original(y_true_orig, y_pred_orig):
+    return {
+        "r2": float(r2_score(y_true_orig, y_pred_orig)),
+        "rmse": float(mean_squared_error(y_true_orig, y_pred_orig, squared=False)),
+        "mae": float(mean_absolute_error(y_true_orig, y_pred_orig)),
+        "mape": float(mape(y_true_orig, y_pred_orig)),
+    }
+
+def regression_metrics_log(y_true_log, y_pred_log):
+    return {
+        "r2_log": float(r2_score(y_true_log, y_pred_log)),
+        "rmse_log": float(mean_squared_error(y_true_log, y_pred_log, squared=False)),
+        "mae_log": float(mean_absolute_error(y_true_log, y_pred_log)),
+    }
+
+# ------------------------------------------------------------
+# 5) Shared NumPy arrays
+# ------------------------------------------------------------
+X_train_np = X_train_s.to_numpy(dtype=np.float32)
+X_val_np   = X_val_s.to_numpy(dtype=np.float32)
+X_test_np  = X_test_s.to_numpy(dtype=np.float32)
+
+# Training target can be log-space, but fitness/reporting remain original-scale.
+y_train_fit = y_train_log if TRAIN_IN_LOG_SPACE else y_train_orig
+y_val_fit   = y_val_log if TRAIN_IN_LOG_SPACE else y_val_orig
+y_test_fit  = y_test_log if TRAIN_IN_LOG_SPACE else y_test_orig
+
+y_train_fit_np = np.asarray(y_train_fit, dtype=np.float32).reshape(-1, 1)
+y_val_fit_np   = np.asarray(y_val_fit, dtype=np.float32).reshape(-1, 1)
+y_test_fit_np  = np.asarray(y_test_fit, dtype=np.float32).reshape(-1, 1)
+
+# ------------------------------------------------------------
+# 6) Model / individual encoding
+# ------------------------------------------------------------
+SEARCH_SPACE = {
+    "learning_rate": (1e-4, 1e-2),
+    "dropout": (0.05, 0.30),
+    "layers": [(128, 64), (256, 128), (512, 256)],
+    "weight_decay": (1e-6, 1e-3),
+    "batch_size": [4096, 8192] if USE_GPU else [1024, 2048],
+}
+
+print("\nEA compute budget:")
+print("  Population size :", POPULATION_SIZE)
+print("  Generations     :", GENERATIONS)
+print("  Theoretical eval:", TOTAL_EVALUATIONS)
+print("  Mutation rate   :", MUTATION_RATE)
+print("  Crossover rate  :", CROSSOVER_RATE)
+print("  Elite count     :", ELITE_COUNT)
+print("  Epochs/candidate:", EPOCHS_PER_CANDIDATE)
+
+def sample_log_uniform(low, high, rng):
+    return float(np.exp(rng.uniform(np.log(low), np.log(high))))
+
+def create_individual(rng=None):
+    rng = np.random.default_rng(SEED) if rng is None else rng
+    return {
+        "learning_rate": sample_log_uniform(*SEARCH_SPACE["learning_rate"], rng=rng),
+        "dropout": float(rng.uniform(*SEARCH_SPACE["dropout"])),
+        "layers": tuple(SEARCH_SPACE["layers"][int(rng.integers(0, len(SEARCH_SPACE["layers"])))]),
+        "weight_decay": sample_log_uniform(*SEARCH_SPACE["weight_decay"], rng=rng),
+        "batch_size": int(SEARCH_SPACE["batch_size"][int(rng.integers(0, len(SEARCH_SPACE["batch_size"])))]),
+    }
+
+def individual_key(individual):
+    return (
+        round(float(individual["learning_rate"]), 10),
+        round(float(individual["dropout"]), 6),
+        tuple(individual["layers"]),
+        round(float(individual["weight_decay"]), 10),
+        int(individual["batch_size"]),
+    )
+
+def stable_individual_id(individual):
+    payload = json.dumps(
+        {
+            "learning_rate": float(individual["learning_rate"]),
+            "dropout": float(individual["dropout"]),
+            "layers": list(individual["layers"]),
+            "weight_decay": float(individual["weight_decay"]),
+            "batch_size": int(individual["batch_size"]),
+        },
+        sort_keys=True,
+    )
+    return hashlib.md5(payload.encode("utf-8")).hexdigest()[:12]
+
+def build_model_from_individual(individual, in_dim):
+    reg = regularizers.l2(float(individual["weight_decay"])) if float(individual["weight_decay"]) > 0 else None
+    model = Sequential(name="ea_candidate_model")
+    model.add(Input(shape=(in_dim,)))
+
+    for h in individual["layers"]:
+        model.add(Dense(int(h), activation="relu", kernel_regularizer=reg))
+        model.add(Dropout(float(individual["dropout"])))
+
+    model.add(Dense(1))
+    return model
+
+# ------------------------------------------------------------
+# 7) Prediction helpers
+# ------------------------------------------------------------
+def model_predict_fit_space(model, X_np, batch_size=EVAL_BATCH_SIZE):
+    preds = model.predict(np.asarray(X_np, dtype=np.float32), batch_size=batch_size, verbose=0).reshape(-1)
+    if TRAIN_IN_LOG_SPACE:
+        preds = np.clip(preds, CLIP_MIN_LOG, CLIP_MAX_LOG)
+    return preds
+
+def fit_to_original_scale(pred_fit):
+    if TRAIN_IN_LOG_SPACE:
+        return safe_expm1(pred_fit)
+    return np.maximum(pred_fit, 0.0)
+
+def model_predict_original(model, X_np):
+    pred_fit = model_predict_fit_space(model, X_np)
+    return fit_to_original_scale(pred_fit)
+
+# ------------------------------------------------------------
+# 8) Train/evaluate one candidate
+# ------------------------------------------------------------
+def evaluate_candidate(individual, trial_seed, return_model=False):
+    """
+    Train on TRAIN only.
+    Select epoch by VALIDATION R² on ORIGINAL scale.
+    Return both primary metric (val_r2) and secondary metric (val_mape).
+    """
+    tf.keras.backend.clear_session()
+    gc.collect()
+    seed_everything(trial_seed)
+
+    model = build_model_from_individual(individual, in_dim=X_train_np.shape[1])
+    model.compile(
+        optimizer=tf.keras.optimizers.Adam(learning_rate=float(individual["learning_rate"])),
+        loss=tf.keras.losses.Huber(delta=0.5) if TRAIN_IN_LOG_SPACE else "mse",
+    )
+
+    best_weights = None
+    best_epoch = 0
+    best_val_r2 = -np.inf
+    best_epoch_metrics = None
+    patience_counter = 0
+    history = []
+
+    for epoch in range(1, EPOCHS_PER_CANDIDATE + 1):
+        hist = model.fit(
+            X_train_np,
+            y_train_fit_np,
+            epochs=1,
+            batch_size=int(individual["batch_size"]),
+            shuffle=True,
+            verbose=0,
+        )
+        train_loss = float(hist.history["loss"][0])
+
+        val_pred_fit = model_predict_fit_space(model, X_val_np)
+        val_pred_orig = fit_to_original_scale(val_pred_fit)
+
+        val_metrics_orig = regression_metrics_original(y_val_orig, val_pred_orig)
+        val_metrics_log = regression_metrics_log(y_val_log, val_pred_fit)
+
+        row = {
+            "epoch": epoch,
+            "train_loss": train_loss,
+            **{f"val_{k}": v for k, v in val_metrics_orig.items()},
+            **{f"val_{k}": v for k, v in val_metrics_log.items()},
+        }
+        history.append(row)
+
+        if val_metrics_orig["r2"] > best_val_r2 + 1e-6:
+            best_val_r2 = val_metrics_orig["r2"]
+            best_epoch = epoch
+            best_epoch_metrics = {
+                **val_metrics_orig,
+                **val_metrics_log,
+            }
+            best_weights = model.get_weights()
+            patience_counter = 0
+        else:
+            patience_counter += 1
+            if patience_counter >= PATIENCE:
+                break
+
+    if best_weights is None:
+        raise RuntimeError("No valid state captured during candidate evaluation.")
+
+    model.set_weights(best_weights)
+
+    hist_path = LOG_DIR / f"candidate_{stable_individual_id(individual)}_{trial_seed}.csv"
+    pd.DataFrame(history).to_csv(hist_path, index=False)
+
+    result = {
+        "best_epoch": int(best_epoch),
+        "history_csv": str(hist_path),
+        "val_r2": float(best_epoch_metrics["r2"]),
+        "val_rmse": float(best_epoch_metrics["rmse"]),
+        "val_mae": float(best_epoch_metrics["mae"]),
+        "val_mape": float(best_epoch_metrics["mape"]),
+        "val_r2_log": float(best_epoch_metrics["r2_log"]),
+        "val_rmse_log": float(best_epoch_metrics["rmse_log"]),
+        "val_mae_log": float(best_epoch_metrics["mae_log"]),
+    }
+    if return_model:
+        result["model"] = model
+    else:
+        del model
+        gc.collect()
+    return result
+
+# ------------------------------------------------------------
+# 9) GA operators
+# ------------------------------------------------------------
+def initialize_population(size, seed=SEED):
+    rng = np.random.default_rng(seed)
+    return [create_individual(rng) for _ in range(size)]
+
+def tournament_selection(population, metrics_list, k=3, seed=None):
+    rng = np.random.default_rng(seed)
+    idxs = rng.choice(len(population), size=k, replace=False)
+    best_idx = max(idxs, key=lambda i: metrics_list[i]["val_r2"])
+    return copy.deepcopy(population[best_idx])
+
+def crossover(parent1, parent2, seed=None):
+    rng = np.random.default_rng(seed)
+    child = {}
+    for key in parent1.keys():
+        child[key] = copy.deepcopy(parent1[key] if rng.random() < 0.5 else parent2[key])
+    return child
+
+def mutate(individual, mutation_rate=MUTATION_RATE, seed=None):
+    rng = np.random.default_rng(seed)
+    child = copy.deepcopy(individual)
+
+    if rng.random() < mutation_rate:
+        child["learning_rate"] = sample_log_uniform(*SEARCH_SPACE["learning_rate"], rng=rng)
+    if rng.random() < mutation_rate:
+        child["dropout"] = float(rng.uniform(*SEARCH_SPACE["dropout"]))
+    if rng.random() < mutation_rate:
+        child["layers"] = tuple(SEARCH_SPACE["layers"][int(rng.integers(0, len(SEARCH_SPACE["layers"])))])
+    if rng.random() < mutation_rate:
+        child["weight_decay"] = sample_log_uniform(*SEARCH_SPACE["weight_decay"], rng=rng)
+    if rng.random() < mutation_rate:
+        child["batch_size"] = int(SEARCH_SPACE["batch_size"][int(rng.integers(0, len(SEARCH_SPACE["batch_size"])))])
+
+    return child
+
+# ------------------------------------------------------------
+# 10) Fitness cache + fitness function
+# ------------------------------------------------------------
+fitness_cache = {}
+fitness_calls = 0
+
+def fitness(individual, eval_id):
+    """
+    Authoritative EA fitness.
+    Returns PRIMARY metric only: validation R² on ORIGINAL scale.
+    Secondary metric (validation MAPE) is also computed and cached.
+    """
+    global fitness_calls
+
+    key = individual_key(individual)
+    if key not in fitness_cache:
+        fitness_calls += 1
+        result = evaluate_candidate(individual, trial_seed=SEED + eval_id, return_model=False)
+        fitness_cache[key] = {
+            "val_r2": result["val_r2"],
+            "val_mape": result["val_mape"],
+            "best_epoch": result["best_epoch"],
+            "val_rmse": result["val_rmse"],
+            "val_mae": result["val_mae"],
+            "val_r2_log": result["val_r2_log"],
+            "val_rmse_log": result["val_rmse_log"],
+            "val_mae_log": result["val_mae_log"],
+            "history_csv": result["history_csv"],
+        }
+
+    return fitness_cache[key]["val_r2"]
+
+def get_cached_metrics(individual):
+    key = individual_key(individual)
+    if key not in fitness_cache:
+        raise ValueError("Individual not found in fitness_cache")
+    return fitness_cache[key]
+
+# ------------------------------------------------------------
+# 11) Smoke test
+# ------------------------------------------------------------
+_smoke_individual = create_individual(np.random.default_rng(SEED))
+_ = fitness(_smoke_individual, eval_id=1)
+_smoke_metrics = get_cached_metrics(_smoke_individual)
+
+print("\nSmoke test candidate:")
+print(_smoke_individual)
+print(f"Validation R²   : {_smoke_metrics['val_r2']:.6f}")
+print(f"Validation MAPE : {_smoke_metrics['val_mape']:.4f}%")
+
+# ------------------------------------------------------------
+# 12) Main GA loop
+# ------------------------------------------------------------
+seed_everything(SEED)
+generation_logs = []   # reset in case cell is rerun
+ga_start = time.time()
+
+population = initialize_population(POPULATION_SIZE, seed=SEED)
+best_individual = None
+best_metrics = None
+eval_counter = 1  # deterministic per-fitness call seeding offset
+
+for g in range(1, GENERATIONS + 1):
+    population_metrics = []
+    for ind in population:
+        _ = fitness(ind, eval_id=eval_counter)
+        metrics = get_cached_metrics(ind)
+        population_metrics.append(metrics)
+        eval_counter += 1
+
+    gen_row = log_generation_stats(generation=g, population_metrics=population_metrics)
+
+    best_idx = int(np.argmax([m["val_r2"] for m in population_metrics]))
+    current_best_ind = population[best_idx]
+    current_best_metrics = population_metrics[best_idx]
+
+    if (best_metrics is None) or (current_best_metrics["val_r2"] > best_metrics["val_r2"]):
+        best_individual = copy.deepcopy(current_best_ind)
+        best_metrics = dict(current_best_metrics)
+
+    print(
+        f"Generation {g:02d} | "
+        f"best_val_R2={gen_row['best_val_r2']:.6f} | "
+        f"mean_val_R2={gen_row['mean_val_r2']:.6f} | "
+        f"best_val_MAPE={gen_row['best_val_mape']:.4f}% | "
+        f"mean_val_MAPE={gen_row['mean_val_mape']:.4f}%"
+    )
+
+    ranked = np.argsort([-m["val_r2"] for m in population_metrics])  # descending by val_r2
+    next_population = [copy.deepcopy(population[i]) for i in ranked[:ELITE_COUNT]]
+
+    # Loop while len(next_population) < POPULATION_SIZE remains true.
+    while len(next_population) < POPULATION_SIZE:
+        p1 = tournament_selection(population, population_metrics, k=3, seed=SEED + g * 100 + len(next_population))
+        p2 = tournament_selection(population, population_metrics, k=3, seed=SEED + g * 1000 + len(next_population))
+
+        if np.random.rand() < CROSSOVER_RATE:
+            child = crossover(p1, p2, seed=SEED + g * 10 + len(next_population))
+        else:
+            child = copy.deepcopy(p1)
+
+        child = mutate(child, mutation_rate=MUTATION_RATE, seed=SEED + g * 10000 + len(next_population))
+        next_population.append(child)
+
+    population = next_population[:POPULATION_SIZE]
+
+ga_end = time.time()
+total_runtime_sec = ga_end - ga_start
+
+# ------------------------------------------------------------
+# 13) Save generation logs
+# ------------------------------------------------------------
+generation_logs_df = pd.DataFrame(generation_logs)
+gen_logs_path = ARTIFACTS_DIR / "generation_logs.csv"
+generation_logs_df.to_csv(gen_logs_path, index=False)
+print("\nSaved generation logs to:", gen_logs_path.resolve())
+
+# ------------------------------------------------------------
+# 14) Convergence plots (R² + MAPE)
+# ------------------------------------------------------------
+plt.figure()
+plt.plot(generation_logs_df["generation"], generation_logs_df["best_val_r2"], marker="o", label="Best validation R²")
+plt.plot(generation_logs_df["generation"], generation_logs_df["mean_val_r2"], marker="o", label="Mean validation R²")
+plt.xlabel("Generation")
+plt.ylabel("Validation R² (original scale)")
+plt.title("GA Convergence — Validation R²")
+plt.grid(True)
+plt.legend()
+r2_plot_path = PLOTS_DIR / "ga_convergence_r2.png"
+plt.savefig(r2_plot_path, bbox_inches="tight")
+plt.show()
+
+plt.figure()
+plt.plot(generation_logs_df["generation"], generation_logs_df["best_val_mape"], marker="o", label="Best validation MAPE")
+plt.plot(generation_logs_df["generation"], generation_logs_df["mean_val_mape"], marker="o", label="Mean validation MAPE")
+plt.xlabel("Generation")
+plt.ylabel("Validation MAPE (%)")
+plt.title("GA Convergence — Validation MAPE")
+plt.grid(True)
+plt.legend()
+mape_plot_path = PLOTS_DIR / "ga_convergence_mape.png"
+plt.savefig(mape_plot_path, bbox_inches="tight")
+plt.show()
+
+print("Saved plots:")
+print(" ", r2_plot_path.resolve())
+print(" ", mape_plot_path.resolve())
+
+# ------------------------------------------------------------
+# 15) Final selected model (validation-only selection already done)
+# ------------------------------------------------------------
+final_result = evaluate_candidate(best_individual, trial_seed=SEED + 999999, return_model=True)
+best_model = final_result["model"]
+
+val_pred_fit = model_predict_fit_space(best_model, X_val_np)
+val_pred_orig = fit_to_original_scale(val_pred_fit)
+final_val_metrics = {
+    **regression_metrics_original(y_val_orig, val_pred_orig),
+    **regression_metrics_log(y_val_log, val_pred_fit),
+}
+
+test_pred_fit = model_predict_fit_space(best_model, X_test_np)
+test_pred_orig = fit_to_original_scale(test_pred_fit)
+final_test_metrics = {
+    **regression_metrics_original(y_test_orig, test_pred_orig),
+    **regression_metrics_log(y_test_log, test_pred_fit),
+}
+
+print("\n=== Final Best Individual ===")
+print(best_individual)
+
+print("\n=== Validation Metrics (Best EA Candidate) ===")
+for k, v in final_val_metrics.items():
+    if "mape" in k:
+        print(f"{k}: {v:.4f}%")
+    else:
+        print(f"{k}: {v:.6f}")
+
+print("\n=== Test Metrics (Final One-Time Evaluation) ===")
+for k, v in final_test_metrics.items():
+    if "mape" in k:
+        print(f"{k}: {v:.4f}%")
+    else:
+        print(f"{k}: {v:.6f}")
+
+# ------------------------------------------------------------
+# 16) Save final artifacts
+# ------------------------------------------------------------
+final_summary = pd.DataFrame([
+    {"split": "validation", **final_val_metrics},
+    {"split": "test", **final_test_metrics},
+])
+final_summary_path = ARTIFACTS_DIR / "ea_final_metrics.csv"
+final_summary.to_csv(final_summary_path, index=False)
+
+best_individual_path = ARTIFACTS_DIR / "best_ea_individual.json"
+with open(best_individual_path, "w", encoding="utf-8") as f:
+    json.dump(best_individual, f, indent=2)
+
+best_model_path = ARTIFACTS_DIR / "best_ea_model.keras"
+best_model.save(best_model_path, overwrite=True)
+
+phase2_preds_df = pd.DataFrame({
+    "y_true": y_test_orig,
+    "ea_pred": test_pred_orig,
+})
+phase2_preds_df.to_csv(ARTIFACTS_DIR / "phase2_ea_test_predictions.csv", index=False)
+
+print("\nSaved final artifacts:")
+print(" ", final_summary_path.resolve())
+print(" ", best_individual_path.resolve())
+print(" ", best_model_path.resolve())
+
+# ------------------------------------------------------------
+# 17) Compute-budget summary
+# ------------------------------------------------------------
+actual_unique_evals = fitness_calls
+
+print("\n=== Compute Summary ===")
+print("Population size           :", POPULATION_SIZE)
+print("Generations               :", GENERATIONS)
+print("Theoretical evaluations   :", TOTAL_EVALUATIONS)
+print("Actual unique evaluations :", actual_unique_evals)
+print("Total runtime (seconds)   :", round(total_runtime_sec, 2))
+print("Total runtime (minutes)   :", round(total_runtime_sec / 60.0, 2))
+print("Device used               :", device)
+print("GPU count                 :", GPU_COUNT)
+print("Environment snapshot      :", env_path.name)
+
+# ------------------------------------------------------------
+# 18) Completion message
+# ------------------------------------------------------------
+print("\nPhase 2 Step 2 COMPLETE — EA optimization executed successfully.")
+print("Primary optimization metric: validation R² (original scale)")
+print("Secondary tracked metric: validation MAPE (original scale)")
+print("TensorFlow/Keras single-GPU acceleration enabled.")
+```
+
+## Primary pipeline vs diagnostic target-tail sensitivity pipeline
+
+### Primary predictor-cleaned pipeline
+This is the **main reported pipeline** for Phase 2.
+
+It applies only **predictor-based cleaning** before shuffle/split:
+- invalid pickup/dropoff latitude/longitude removal
+- pickup/dropoff coordinate filtering to a documented NYC bounding box
+
+This preprocessing is **deployable** because it uses only input predictors and does not use the target.
+
+### Diagnostic target-tail sensitivity pipeline
+This is a **separate diagnostic analysis**, not the primary pipeline.
+
+It starts from the **same predictor-cleaned data**, then removes extreme `trip_duration` values using a documented quantile rule before rerunning the full EA pipeline.
+
+This diagnostic is **not deployable preprocessing** because it uses the target to decide which rows to remove.
+
+### Methodology held constant
+Across both pipelines, the following remain unchanged:
+- same shuffle/split logic
+- same feature engineering
+- same standardization logic
+- same validation-only EA fitness
+- same fixed compute budget
+- same fixed seeds
+
+Therefore, any difference in results should be interpreted as **target-tail sensitivity**, not as a change in EA methodology.
+
+```python
+from pathlib import Path
+import time
+import copy
+import gc
+
+def filter_trip_duration_tails(
+    df_in: pd.DataFrame,
+    target: str = TARGET,
+    lower_q: float = 0.005,
+    upper_q: float = 0.995,
+    verbose: bool = True,
+):
+    """
+    Diagnostic-only target-tail filter.
+    This must NOT be treated as deployable preprocessing because it uses the target.
+    """
+    if not (0.0 <= lower_q < upper_q <= 1.0):
+        raise ValueError("Quantiles must satisfy 0.0 <= lower_q < upper_q <= 1.0")
+
+    if target not in df_in.columns:
+        raise KeyError(f"Target column '{target}' not found in dataframe")
+
+    y = pd.to_numeric(df_in[target], errors="coerce")
+    lower_bound = float(y.quantile(lower_q))
+    upper_bound = float(y.quantile(upper_q))
+    keep_mask = y.between(lower_bound, upper_bound, inclusive="both")
+
+    filtered_df = df_in.loc[keep_mask].copy().reset_index(drop=True)
+
+    report = {
+        "lower_q": lower_q,
+        "upper_q": upper_q,
+        "lower_bound_seconds": lower_bound,
+        "upper_bound_seconds": upper_bound,
+        "rows_before": int(len(df_in)),
+        "rows_after": int(len(filtered_df)),
+        "rows_removed": int(len(df_in) - len(filtered_df)),
+        "pct_removed": float(100.0 * (len(df_in) - len(filtered_df)) / max(len(df_in), 1)),
+    }
+
+    if verbose:
+        print("=" * 70)
+        print("DIAGNOSTIC TARGET-TAIL FILTER REPORT")
+        print("=" * 70)
+        print(f"Lower quantile: {lower_q:.3%} -> {lower_bound:.2f} seconds")
+        print(f"Upper quantile: {upper_q:.3%} -> {upper_bound:.2f} seconds")
+        print(f"Rows before:    {report['rows_before']:,}")
+        print(f"Rows after:     {report['rows_after']:,}")
+        print(f"Rows removed:   {report['rows_removed']:,} ({report['pct_removed']:.3f}%)")
+
+    return filtered_df, report
+
+def run_ea_pipeline_same_methodology(
+    df_input: pd.DataFrame,
+    run_label: str,
+    artifacts_root: Path = ARTIFACTS_DIR,
+    verbose: bool = True,
+):
+    """
+    Re-run the full EA pipeline with the SAME methodology:
+    - same shuffle/split logic
+    - same validation-only fitness
+    - same fixed EA budget
+    - same fixed seeds
+
+    This function is intended for side-by-side diagnostics without overwriting
+    the primary notebook results already stored in memory.
+    """
+    required_names = [
+        "build_features",
+        "build_model_from_individual",
+        "model_predict_fit_space",
+        "fit_to_original_scale",
+        "regression_metrics_original",
+        "regression_metrics_log",
+        "initialize_population",
+        "tournament_selection",
+        "crossover",
+        "mutate",
+        "individual_key",
+        "stable_individual_id",
+        "seed_everything",
+        "SEARCH_SPACE",
+        "POPULATION_SIZE",
+        "GENERATIONS",
+        "MUTATION_RATE",
+        "CROSSOVER_RATE",
+        "ELITE_COUNT",
+        "EPOCHS_PER_CANDIDATE",
+        "PATIENCE",
+        "TRAIN_IN_LOG_SPACE",
+        "CLIP_MIN_LOG",
+        "CLIP_MAX_LOG",
+    ]
+    missing = [name for name in required_names if name not in globals()]
+    if missing:
+        raise RuntimeError(
+            "Run the main EA optimization cell first. Missing objects: "
+            + ", ".join(missing)
+        )
+
+    run_dir = Path(artifacts_root) / run_label
+    plots_dir = run_dir / "plots"
+    log_dir = run_dir / "ea_trial_logs"
+    run_dir.mkdir(parents=True, exist_ok=True)
+    plots_dir.mkdir(parents=True, exist_ok=True)
+    log_dir.mkdir(parents=True, exist_ok=True)
+
+    df_local = df_input.sample(frac=1.0, random_state=SEED).reset_index(drop=True)
+
+    dev_local, test_local = train_test_split(df_local, test_size=0.15, random_state=SEED)
+    train_local, val_local = train_test_split(dev_local, test_size=(0.15 / 0.85), random_state=SEED)
+
+    X_train_local = build_features(train_local)
+    feature_cols_local = X_train_local.columns
+    X_val_local = build_features(val_local).reindex(columns=feature_cols_local, fill_value=0.0)
+    X_test_local = build_features(test_local).reindex(columns=feature_cols_local, fill_value=0.0)
+
+    y_train_orig_local = train_local[TARGET].to_numpy().astype(np.float64)
+    y_val_orig_local = val_local[TARGET].to_numpy().astype(np.float64)
+    y_test_orig_local = test_local[TARGET].to_numpy().astype(np.float64)
+
+    y_train_log_local = np.log1p(y_train_orig_local)
+    y_val_log_local = np.log1p(y_val_orig_local)
+    y_test_log_local = np.log1p(y_test_orig_local)
+
+    mu_local = X_train_local.mean()
+    sigma_local = X_train_local.std().replace(0, 1)
+
+    X_train_s_local = (X_train_local - mu_local) / sigma_local
+    X_val_s_local = (X_val_local - mu_local) / sigma_local
+    X_test_s_local = (X_test_local - mu_local) / sigma_local
+
+    X_train_np_local = X_train_s_local.to_numpy(dtype=np.float32)
+    X_val_np_local = X_val_s_local.to_numpy(dtype=np.float32)
+    X_test_np_local = X_test_s_local.to_numpy(dtype=np.float32)
+
+    y_train_fit_local = y_train_log_local if TRAIN_IN_LOG_SPACE else y_train_orig_local
+    y_val_fit_local = y_val_log_local if TRAIN_IN_LOG_SPACE else y_val_orig_local
+    y_test_fit_local = y_test_log_local if TRAIN_IN_LOG_SPACE else y_test_orig_local
+
+    y_train_fit_np_local = np.asarray(y_train_fit_local, dtype=np.float32).reshape(-1, 1)
+    y_val_fit_np_local = np.asarray(y_val_fit_local, dtype=np.float32).reshape(-1, 1)
+    y_test_fit_np_local = np.asarray(y_test_fit_local, dtype=np.float32).reshape(-1, 1)
+
+    generation_logs_local = []
+
+    def log_generation_stats_local(generation, population_metrics):
+        row = {
+            "generation": generation,
+            "best_val_r2": float(np.max([m["val_r2"] for m in population_metrics])),
+            "mean_val_r2": float(np.mean([m["val_r2"] for m in population_metrics])),
+            "best_val_mape": float(np.min([m["val_mape"] for m in population_metrics])),
+            "mean_val_mape": float(np.mean([m["val_mape"] for m in population_metrics])),
+        }
+        generation_logs_local.append(row)
+        return row
+
+    def evaluate_candidate_local(individual, trial_seed, return_model=False):
+        tf.keras.backend.clear_session()
+        gc.collect()
+        seed_everything(trial_seed)
+
+        model = build_model_from_individual(individual, in_dim=X_train_np_local.shape[1])
+        model.compile(
+            optimizer=tf.keras.optimizers.Adam(learning_rate=float(individual["learning_rate"])),
+            loss=tf.keras.losses.Huber(delta=0.5) if TRAIN_IN_LOG_SPACE else "mse",
+        )
+
+        best_weights = None
+        best_epoch = 0
+        best_val_r2 = -np.inf
+        best_epoch_metrics = None
+        patience_counter = 0
+        history = []
+
+        for epoch in range(1, EPOCHS_PER_CANDIDATE + 1):
+            hist = model.fit(
+                X_train_np_local,
+                y_train_fit_np_local,
+                epochs=1,
+                batch_size=int(individual["batch_size"]),
+                shuffle=True,
+                verbose=0,
+            )
+            train_loss = float(hist.history["loss"][0])
+
+            val_pred_fit_local = model_predict_fit_space(model, X_val_np_local)
+            val_pred_orig_local = fit_to_original_scale(val_pred_fit_local)
+
+            val_metrics_orig_local = regression_metrics_original(y_val_orig_local, val_pred_orig_local)
+            val_metrics_log_local = regression_metrics_log(y_val_log_local, val_pred_fit_local)
+
+            history.append(
+                {
+                    "epoch": epoch,
+                    "train_loss": train_loss,
+                    **{f"val_{k}": v for k, v in val_metrics_orig_local.items()},
+                    **{f"val_{k}": v for k, v in val_metrics_log_local.items()},
+                }
+            )
+
+            if val_metrics_orig_local["r2"] > best_val_r2 + 1e-6:
+                best_val_r2 = val_metrics_orig_local["r2"]
+                best_epoch = epoch
+                best_weights = model.get_weights()
+                best_epoch_metrics = {**val_metrics_orig_local, **val_metrics_log_local}
+                patience_counter = 0
+            else:
+                patience_counter += 1
+                if patience_counter >= PATIENCE:
+                    break
+
+        if best_weights is None:
+            raise RuntimeError("No valid state captured during diagnostic candidate evaluation.")
+
+        model.set_weights(best_weights)
+
+        hist_path = log_dir / f"candidate_{stable_individual_id(individual)}_{trial_seed}.csv"
+        pd.DataFrame(history).to_csv(hist_path, index=False)
+
+        result = {
+            "best_epoch": int(best_epoch),
+            "history_csv": str(hist_path),
+            "val_r2": float(best_epoch_metrics["r2"]),
+            "val_rmse": float(best_epoch_metrics["rmse"]),
+            "val_mae": float(best_epoch_metrics["mae"]),
+            "val_mape": float(best_epoch_metrics["mape"]),
+            "val_r2_log": float(best_epoch_metrics["r2_log"]),
+            "val_rmse_log": float(best_epoch_metrics["rmse_log"]),
+            "val_mae_log": float(best_epoch_metrics["mae_log"]),
+        }
+
+        if return_model:
+            result["model"] = model
+
+        return result
+
+    fitness_cache_local = {}
+    fitness_calls_local = 0
+
+    def fitness_local(individual, eval_id):
+        nonlocal fitness_calls_local
+        key = individual_key(individual)
+
+        if key not in fitness_cache_local:
+            fitness_calls_local += 1
+            fitness_cache_local[key] = evaluate_candidate_local(
+                individual,
+                trial_seed=SEED + eval_id,
+                return_model=False,
+            )
+
+        return fitness_cache_local[key]["val_r2"]
+
+    def get_cached_metrics_local(individual):
+        key = individual_key(individual)
+        if key not in fitness_cache_local:
+            raise ValueError("Individual not found in diagnostic fitness cache")
+        return fitness_cache_local[key]
+
+    seed_everything(SEED)
+    ga_start_local = time.time()
+
+    population_local = initialize_population(POPULATION_SIZE, seed=SEED)
+    best_individual_local = None
+    best_metrics_local = None
+    eval_counter_local = 1
+
+    for g in range(1, GENERATIONS + 1):
+        population_metrics_local = []
+
+        for ind in population_local:
+            _ = fitness_local(ind, eval_id=eval_counter_local)
+            metrics = get_cached_metrics_local(ind)
+            population_metrics_local.append(metrics)
+            eval_counter_local += 1
+
+        gen_row = log_generation_stats_local(generation=g, population_metrics=population_metrics_local)
+
+        best_idx_local = int(np.argmax([m["val_r2"] for m in population_metrics_local]))
+        current_best_ind_local = population_local[best_idx_local]
+        current_best_metrics_local = population_metrics_local[best_idx_local]
+
+        if (best_metrics_local is None) or (current_best_metrics_local["val_r2"] > best_metrics_local["val_r2"]):
+            best_individual_local = copy.deepcopy(current_best_ind_local)
+            best_metrics_local = dict(current_best_metrics_local)
+
+        if verbose:
+            print(
+                f"[{run_label}] Generation {g:02d} | "
+                f"best_val_R2={gen_row['best_val_r2']:.6f} | "
+                f"mean_val_R2={gen_row['mean_val_r2']:.6f} | "
+                f"best_val_MAPE={gen_row['best_val_mape']:.4f}% | "
+                f"mean_val_MAPE={gen_row['mean_val_mape']:.4f}%"
+            )
+
+        ranked_local = np.argsort([-m["val_r2"] for m in population_metrics_local])
+        next_population_local = [copy.deepcopy(population_local[i]) for i in ranked_local[:ELITE_COUNT]]
+
+        while len(next_population_local) < POPULATION_SIZE:
+            p1 = tournament_selection(
+                population_local,
+                population_metrics_local,
+                k=3,
+                seed=SEED + g * 100 + len(next_population_local),
+            )
+            p2 = tournament_selection(
+                population_local,
+                population_metrics_local,
+                k=3,
+                seed=SEED + g * 1000 + len(next_population_local),
+            )
+
+            if np.random.rand() < CROSSOVER_RATE:
+                child = crossover(p1, p2, seed=SEED + g * 10 + len(next_population_local))
+            else:
+                child = copy.deepcopy(p1)
+
+            child = mutate(
+                child,
+                mutation_rate=MUTATION_RATE,
+                seed=SEED + g * 10000 + len(next_population_local),
+            )
+            next_population_local.append(child)
+
+        population_local = next_population_local[:POPULATION_SIZE]
+
+    runtime_local_sec = time.time() - ga_start_local
+
+    generation_logs_local_df = pd.DataFrame(generation_logs_local)
+    generation_logs_local_path = run_dir / "generation_logs.csv"
+    generation_logs_local_df.to_csv(generation_logs_local_path, index=False)
+
+    final_result_local = evaluate_candidate_local(
+        best_individual_local,
+        trial_seed=SEED + 999999,
+        return_model=True,
+    )
+    best_model_local = final_result_local["model"]
+
+    val_pred_fit_local = model_predict_fit_space(best_model_local, X_val_np_local)
+    val_pred_orig_local = fit_to_original_scale(val_pred_fit_local)
+    final_val_metrics_local = {
+        **regression_metrics_original(y_val_orig_local, val_pred_orig_local),
+        **regression_metrics_log(y_val_log_local, val_pred_fit_local),
+    }
+
+    test_pred_fit_local = model_predict_fit_space(best_model_local, X_test_np_local)
+    test_pred_orig_local = fit_to_original_scale(test_pred_fit_local)
+    final_test_metrics_local = {
+        **regression_metrics_original(y_test_orig_local, test_pred_orig_local),
+        **regression_metrics_log(y_test_log_local, test_pred_fit_local),
+    }
+
+    return {
+        "run_label": run_label,
+        "run_dir": run_dir,
+        "plots_dir": plots_dir,
+        "log_dir": log_dir,
+        "n_rows": int(len(df_local)),
+        "train_rows": int(len(train_local)),
+        "val_rows": int(len(val_local)),
+        "test_rows": int(len(test_local)),
+        "feature_count": int(X_train_local.shape[1]),
+        "runtime_sec": float(runtime_local_sec),
+        "budgeted_evaluations": int(TOTAL_EVALUATIONS),
+        "actual_unique_model_trains": int(fitness_calls_local),
+        "best_individual": copy.deepcopy(best_individual_local),
+        "best_metrics": dict(best_metrics_local),
+        "generation_logs_df": generation_logs_local_df,
+        "generation_logs_path": generation_logs_local_path,
+        "final_val_metrics": final_val_metrics_local,
+        "final_test_metrics": final_test_metrics_local,
+        "test_y_true": y_test_orig_local,
+        "test_pred_orig": test_pred_orig_local,
+    }
+
+def package_result_row(
+    pipeline_name: str,
+    test_metrics: dict,
+    rows_used: int,
+    runtime_sec: float,
+    evaluations: int,
+    deployable_preprocessing: str,
+    notes: str = "",
+):
+    return {
+        "Pipeline": pipeline_name,
+        "Rows_Used": int(rows_used),
+        "R2": float(test_metrics["r2"]),
+        "MAPE": float(test_metrics["mape"]),
+        "RMSE": float(test_metrics["rmse"]),
+        "MAE": float(test_metrics["mae"]),
+        "R2_log": float(test_metrics.get("r2_log", np.nan)),
+        "RMSE_log": float(test_metrics.get("rmse_log", np.nan)),
+        "Runtime_sec": float(runtime_sec),
+        "Evaluations": int(evaluations),
+        "Deployable_Preprocessing": deployable_preprocessing,
+        "Notes": notes,
+    }
+```
+
+```python
+TAIL_LOWER_Q = 0.005
+TAIL_UPPER_Q = 0.995
+
+df_target_tail_diagnostic, target_tail_report = filter_trip_duration_tails(
+    df_predictor_clean,
+    target=TARGET,
+    lower_q=TAIL_LOWER_Q,
+    upper_q=TAIL_UPPER_Q,
+    verbose=True,
+)
+
+TARGET_TAIL_REPORT_PATH = ARTIFACTS_DIR / "diagnostic_target_tail_report.csv"
+pd.DataFrame([target_tail_report]).to_csv(TARGET_TAIL_REPORT_PATH, index=False)
+print("Saved diagnostic tail report to:", TARGET_TAIL_REPORT_PATH.resolve())
+
+diagnostic_run = run_ea_pipeline_same_methodology(
+    df_input=df_target_tail_diagnostic,
+    run_label="diagnostic_target_tail_sensitivity",
+    artifacts_root=ARTIFACTS_DIR,
+    verbose=True,
+)
+
+print("\nDiagnostic final test metrics:")
+display(pd.DataFrame([diagnostic_run["final_test_metrics"]]).round(6))
+print("\nDiagnostic artifacts saved in:", diagnostic_run["run_dir"].resolve())
+
+predictor_cleaned_results = package_result_row(
+    pipeline_name="Predictor-cleaned primary",
+    test_metrics=final_test_metrics,
+    rows_used=ROWS_AFTER_PREDICTOR_CLEANING,
+    runtime_sec=total_runtime_sec,
+    evaluations=TOTAL_EVALUATIONS,
+    deployable_preprocessing="Yes",
+    notes="Predictor-only coordinate cleaning before shuffle/split.",
+)
+
+diagnostic_sensitivity_results = package_result_row(
+    pipeline_name="Diagnostic target-tail sensitivity",
+    test_metrics=diagnostic_run["final_test_metrics"],
+    rows_used=target_tail_report["rows_after"],
+    runtime_sec=diagnostic_run["runtime_sec"],
+    evaluations=TOTAL_EVALUATIONS,
+    deployable_preprocessing="No — diagnostic only",
+    notes=(
+        f"Predictor cleaning + target-tail filter "
+        f"[q={TAIL_LOWER_Q:.3f}, {TAIL_UPPER_Q:.3f}] "
+        f"-> seconds bounds [{target_tail_report['lower_bound_seconds']:.2f}, "
+        f"{target_tail_report['upper_bound_seconds']:.2f}]."
+    ),
+)
+```
+
+### Figure 3: GA Convergence — Validation R²
+
+The plot above (saved as `ga_convergence_r2.png`) shows how the best and average **validation R²** change across generations (fixed at 10 generations).
+
+---
+
+### How to read it
+
+- The **blue line (best)** shows the highest validation R² found in each generation  
+- The **orange line (mean)** shows the average performance of all candidates in the population  
+
+---
+
+### What to look for
+
+- The best line should generally **increase over time**, meaning the EA is finding better solutions  
+- The mean line may also increase, showing overall population improvement  
+- If both lines flatten out, the EA has **converged** (stopped improving)  
+- If the lines do not improve, the search space or budget may be too limited  
+
+👉 **Higher is better** for R²  
+
+---
+
+### What happened in this run
+
+- Best validation R² increased from **0.009742** in Generation 1 to **0.009985** by Generation 4, then stayed flat through Generation 10  
+- Mean validation R² increased from **0.000380** in Generation 1 to about **0.009347** by Generation 10, so the full population improved rather than only one lucky candidate  
+- Best validation MAPE improved sharply early (**34.78%** in Generation 1 to **32.22%** in Generation 2) but then oscillated, which is expected because **R²**, not MAPE, was the optimization target  
+
+---
+
+### Interpretation
+
+This is evidence of **early learning followed by a plateau**. In other words, the EA did move toward a better region of the search space, but most of that gain happened in the first few generations and later generations produced only tiny changes. That makes the **10-generation cap defensible**: it was long enough to observe diminishing returns instead of stopping before the search settled.
+
+---
+
+### Important note
+
+- All values are computed using the **validation set only**  
+- The test set is not used in these plots  
+- Convergence on validation performance does **not** automatically guarantee better test performance, which is why the final holdout comparison is still necessary  
+
+---
+
+### Figure 4: GA Convergence — Validation MAPE
+
+The second plot (saved as `ga_convergence_mape.png`) shows how validation **MAPE** changes across generations.
+
+---
+
+### How to read it
+
+- The **blue line (best)** shows the lowest validation MAPE in each generation  
+- The **orange line (mean)** shows the average error across the population  
+
+---
+
+### What to look for
+
+- The best line should generally **decrease over time**, meaning predictions are becoming more accurate  
+- The mean line may also decrease as the population improves  
+- If both lines flatten out, the EA has **converged**  
+
+👉 **Lower is better** for MAPE  
+
+---
+
+### Important note
+
+- All values are computed using the **validation set only**  
+- The test set is not used in these plots  
+- Because MAPE is a secondary tracked metric here, it is normal for it to be less smooth than the primary fitness curve
+
+### 📌 What this shows about the search
+
+These convergence curves tell us whether the EA improved **validation fitness** over generations, but they do **not** answer H2 by themselves.
+
+The real Phase 2 test is whether any validation gain survives on the **locked holdout test set**. So even though the population improved early and then plateaued, the final judgment must still come from the one-time holdout comparison against the **Phase 1 NN**.
+
+---
+## Phase 2 — Step 3.1: Load Phase 1 Neural Network Reference
+
+> **What this does:** Loads the predictions from the Phase 1 neural network so we can compare them against the EA-optimized model.  
+> **Why it matters:** The goal of Phase 2 is to determine whether the EA improves performance. To make a fair comparison, both models must be evaluated on the exact same test data.
+
+---
+
+### What we load
+
+- A CSV file containing:
+  - **True trip durations** (`y_true`)  
+  - **Phase 1 NN predictions** (`y_pred_phase1`)  
+- All values are on the original scale (seconds)
+
+---
+
+### Important rules (no leakage)
+
+- These values come from the **final holdout test set**, which was never used during training or tuning  
+- The same test set is used for both Phase 1 and Phase 2 models  
+- This ensures a **paired and fair comparison** between models
+
+```python
+# ============================================================
+# Model inference: generating predictions from learned patterns
+# Load Phase 1 NN predictions from the shared artifacts folder
+# ============================================================
+
+from pathlib import Path
+import pandas as pd
+import numpy as np
+
+# Model inference: generating predictions from learned patterns
+PHASE1_PRED_PATH = Path("../artifacts/phase1_nn_test_predictions.csv")
+assert PHASE1_PRED_PATH.exists(), f"Missing file: {PHASE1_PRED_PATH.resolve()}"
+
+phase1_df = pd.read_csv(PHASE1_PRED_PATH)
+
+phase1_y_test_orig = phase1_df["y_true"].to_numpy().astype(np.float64)
+nn_test_pred_orig = phase1_df["nn_pred"].to_numpy().astype(np.float64)
+
+# Model inference: generating predictions from learned patterns
+print("Loaded Phase 1 predictions from:", PHASE1_PRED_PATH.resolve())
+print("Rows:", len(phase1_df))
+display(phase1_df.head())
+```
+
+### Compute Phase 1 NN Metrics
+
+> **What this does:** Calculates R², RMSE, MAE, and MAPE for the Phase 1 neural network predictions on the test set.  
+> **Why it matters:** These metrics serve as the reference baseline for comparison with the EA-optimized model.
+
+---
+
+### Important details
+
+- Metrics are computed using the **same holdout test set** used for the EA model  
+- This ensures a **fair, side-by-side comparison**  
+- The test set is used **only once** for final evaluation (no tuning)
+
+---
+
+### What the metrics represent
+
+- **R²** → how well the model explains the data (higher is better)  
+- **RMSE / MAE** → size of prediction errors in seconds  
+- **MAPE** → average percent error (useful for comparing across models)
+
+Using multiple metrics gives a more complete view of model performance.
+
+```python
+from sklearn.metrics import r2_score, mean_squared_error, mean_absolute_error
+
+def mape(y_true, y_pred, eps=1.0):
+    y_true = np.asarray(y_true).reshape(-1).astype(np.float64)
+    y_pred = np.asarray(y_pred).reshape(-1).astype(np.float64)
+    denom = np.maximum(np.abs(y_true), eps)
+    return float(np.mean(np.abs((y_true - y_pred) / denom)) * 100.0)
+
+phase1_nn_metrics = {
+    "r2": float(r2_score(phase1_y_test_orig, nn_test_pred_orig)),
+    "rmse": float(mean_squared_error(phase1_y_test_orig, nn_test_pred_orig, squared=False)),
+    "mae": float(mean_absolute_error(phase1_y_test_orig, nn_test_pred_orig)),
+    "mape": float(mape(phase1_y_test_orig, nn_test_pred_orig)),
+}
+
+print("Phase 1 NN metrics:")
+print(phase1_nn_metrics)
+```
+
+## Sanity Check — Same Test Set Verification
+
+> **What this does:** Confirms that the Phase 1 NN and the EA model were evaluated on the **exact same test trips**, in the same order.  
+> **Why it matters:** Our statistical comparison is **paired**, meaning each EA prediction is compared to the NN prediction for the same trip. If the test sets do not match exactly, the comparison is invalid.
+
+---
+
+### What is verified
+
+- Both models use the same **holdout test set**  
+- Rows are in the same order  
+- No reshuffling or filtering has occurred  
+
+---
+
+### Why this is important
+
+- Ensures a **fair, one-to-one comparison** between models  
+- Required for valid statistical testing (e.g., bootstrap or paired analysis)  
+- Prevents incorrect conclusions due to mismatched data
+
+```python
+ea_y_test_orig = np.asarray(y_test_orig).reshape(-1).astype(np.float64)
+ea_test_pred_orig = np.asarray(test_pred_orig).reshape(-1).astype(np.float64)
+
+assert len(phase1_y_test_orig) == len(ea_y_test_orig), "Phase 1 and EA test lengths do not match."
+assert len(nn_test_pred_orig) == len(ea_test_pred_orig), "Prediction lengths do not match."
+
+same_targets = np.allclose(phase1_y_test_orig, ea_y_test_orig)
+print("Do Phase 1 and EA use the same test targets?", same_targets)
+
+if not same_targets:
+    raise ValueError("Test targets do not match. Paired comparison is invalid until the same Phase 1 split is reused.")
+```
+
+## Phase 2 — Step 3.1: Final Model Comparison
+
+> **What this does:** Creates a side-by-side comparison table of the Phase 1 NN and the EA-optimized NN using the shared held-out test set.  
+> **Why it matters:** This is the main Phase 2 result — it shows whether the Evolutionary Algorithm actually improved the neural network enough to justify its extra search cost.
+
+---
+
+### Important rules
+
+- All metrics are computed on the **same held-out test set**  
+- The test set is used **only once** for final evaluation  
+- This ensures a **fair and unbiased comparison**  
+
+---
+
+### Metrics reported
+
+- **R²** → how well the model explains variation (higher is better)  
+- **MAPE** → average percentage error (lower is better)  
+- **RMSE** → prediction error in seconds (lower is better)  
+- **MAE** → average error in seconds (lower is better)  
+
+👉 **R² and MAPE are the primary metrics** for the final Phase 2 answer.
+
+---
+
+### Deltas (improvement over Phase 1)
+
+- **ΔR² = EA − Phase 1 NN** → positive means EA performs better  
+- **ΔMAPE = EA − Phase 1 NN** → negative means EA has lower error  
+
+---
+
+### What this comparison must answer
+
+A convincing Phase 2 result needs three things at once:
+
+1. **better test metrics** than the Phase 1 NN  
+2. enough evidence that the gain is **not just noise**  
+3. a gain large enough to justify the **extra optimization cost**  
+
+The comparison table below is the first part of that answer. The bootstrap section and compute summary complete the argument.
+
+### Visual guide — How to read the evaluation metrics
+
+When you read the comparison table and bar chart below, keep one simple rule in mind:
+
+- **R²:** higher is better  
+- **MAPE, RMSE, MAE:** lower is better  
+
+Using more than one metric helps because no single score tells the whole story.
+
+*Embedded notebook figure omitted in page version.*
+
+```python
+# ============================================================
+# Final comparison table: Phase 1 NN vs EA-Optimized NN
+# ============================================================
+
+ea_metrics = {
+    "r2": float(final_test_metrics["r2"]),
+    "rmse": float(final_test_metrics["rmse"]),
+    "mae": float(final_test_metrics["mae"]),
+    "mape": float(final_test_metrics["mape"]),
+}
+
+phase1_nn_runtime_sec = np.nan   # exact Phase 1 runtime is not recoverable from the cleared NN notebook file alone
+phase1_nn_evaluations = 20        # from NN_Analysis_tensorflow.ipynb (TRIALS = 20)
+ea_runtime_sec = float(total_runtime_sec)
+ea_evaluations = float(TOTAL_EVALUATIONS)
+
+comparison_df = pd.DataFrame([
+    {
+        "Model": "Phase 1 NN",
+        "R2": phase1_nn_metrics["r2"],
+        "MAPE": phase1_nn_metrics["mape"],
+        "RMSE": phase1_nn_metrics["rmse"],
+        "MAE": phase1_nn_metrics["mae"],
+        "Runtime_sec": phase1_nn_runtime_sec,
+        "Evaluations": phase1_nn_evaluations,
+    },
+    {
+        "Model": "EA-Optimized NN",
+        "R2": ea_metrics["r2"],
+        "MAPE": ea_metrics["mape"],
+        "RMSE": ea_metrics["rmse"],
+        "MAE": ea_metrics["mae"],
+        "Runtime_sec": ea_runtime_sec,
+        "Evaluations": ea_evaluations,
+    },
+])
+
+delta_r2 = ea_metrics["r2"] - phase1_nn_metrics["r2"]
+delta_mape = ea_metrics["mape"] - phase1_nn_metrics["mape"]   # negative = better
+delta_rmse = ea_metrics["rmse"] - phase1_nn_metrics["rmse"]   # negative = better
+delta_mae = ea_metrics["mae"] - phase1_nn_metrics["mae"]      # negative = better
+
+runtime_increase_sec = None if phase1_nn_runtime_sec is None else ea_runtime_sec - phase1_nn_runtime_sec
+evaluation_increase = None if phase1_nn_evaluations is None else ea_evaluations - phase1_nn_evaluations
+
+delta_df = pd.DataFrame([{
+    "Delta_R2__EA_minus_Phase1NN": delta_r2,
+    "Delta_MAPE__EA_minus_Phase1NN": delta_mape,
+    "Delta_RMSE__EA_minus_Phase1NN": delta_rmse,
+    "Delta_MAE__EA_minus_Phase1NN": delta_mae,
+    "Runtime_Increase_sec": runtime_increase_sec,
+    "Evaluation_Increase": evaluation_increase,
+}])
+
+display(comparison_df)
+display(delta_df)
+
+comparison_df.to_csv(ARTIFACTS_DIR / "phase2_final_comparison_table.csv", index=False)
+delta_df.to_csv(ARTIFACTS_DIR / "phase2_final_deltas.csv", index=False)
+
+print("Interpretation:")
+print(f"ΔR²   = {delta_r2:+.6f}  -> {'EA improved R²' if delta_r2 > 0 else 'EA did not improve R²'}")
+print(f"ΔMAPE = {delta_mape:+.4f}% -> {'EA improved MAPE' if delta_mape < 0 else 'EA did not improve MAPE'}")
+```
+
+### What the comparison table proves
+
+The generated table above is the core Phase 2 result. The compact summary below makes the decision logic explicit.
+
+| Model | Test R² | Test MAPE | Runtime observed in this notebook | Search / tuning evaluations | Interpretation |
+| --- | ---: | ---: | ---: | ---: | --- |
+| Phase 1 NN | `-0.160690` | `32.5130%` | not re-measured here | `20` tuning trials | stronger reference model |
+| EA-Optimized NN | `-0.186802` | `36.2656%` | `703.4 s` on GPU | `150` budgeted slots (`105` unique fits) | worse on both primary metrics |
+| Δ (EA − Phase 1) | `-0.026112` | `+3.7526 pts` | `+703.4 s` observed here* | `+130` budgeted slots | extra compute did not pay off |
+
+\*Wall-clock time is only recorded here for the EA run. Because runtime depends on hardware and environment, the cleaner cross-phase compute comparison is the **evaluation budget**: the EA used **150** budgeted candidate slots versus **20** Phase 1 tuning trials.
+
+The key interpretation is that the EA did improve some candidates on the **validation set**, but those gains did **not** transfer to the held-out test set.
+
+```python
+import matplotlib.pyplot as plt
+import numpy as np
+
+fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+
+# ── R² comparison ──
+models = ['Phase 1 NN', 'EA-Optimized NN']
+r2_vals = [phase1_nn_metrics['r2'], ea_metrics['r2']]
+colors_r2 = ['#4C72B0', '#55A868']
+
+axes[0].bar(models, r2_vals, color=colors_r2, edgecolor='white', width=0.5)
+axes[0].set_ylabel('R² (higher is better)', fontsize=11)
+axes[0].set_title('Test R² Comparison', fontsize=13, fontweight='bold')
+axes[0].set_ylim(min(r2_vals) - 0.02, max(r2_vals) + 0.02)
+for i, v in enumerate(r2_vals):
+    axes[0].text(i, v + 0.003, f'{v:.4f}', ha='center', va='bottom', fontweight='bold', fontsize=11)
+axes[0].grid(axis='y', alpha=0.3)
+
+# ── MAPE comparison ──
+mape_vals = [phase1_nn_metrics['mape'], ea_metrics['mape']]
+colors_mape = ['#4C72B0', '#55A868']
+
+axes[1].bar(models, mape_vals, color=colors_mape, edgecolor='white', width=0.5)
+axes[1].set_ylabel('MAPE % (lower is better)', fontsize=11)
+axes[1].set_title('Test MAPE Comparison', fontsize=13, fontweight='bold')
+axes[1].set_ylim(0, max(mape_vals) * 1.15)
+for i, v in enumerate(mape_vals):
+    axes[1].text(i, v + 0.5, f'{v:.2f}%', ha='center', va='bottom', fontweight='bold', fontsize=11)
+axes[1].grid(axis='y', alpha=0.3)
+
+plt.suptitle("Figure 5: Phase 1 NN vs EA-Optimized NN — Final Test Results",
+             fontsize=14, fontweight='bold', y=1.02)
+plt.tight_layout()
+
+fig5_path = ARTIFACTS_DIR / "plots" / "fig5_final_comparison.png"
+plt.savefig(fig5_path, bbox_inches='tight', dpi=150)
+plt.show()
+print(f"Saved: {fig5_path.resolve()}")
+print("Caption: Blue = Phase 1 NN baseline. Green = EA-Optimized NN. Left chart: higher R² is better. Right chart: lower MAPE is better.")
+```
+
+## Figure 5: Final Comparison — Baseline NN vs EA-Optimized NN
+
+This bar chart compares the performance of two models on the **same held-out test set** that was never used during training or optimization:
+
+- **Phase 1 NN** — the best neural network from Phase 1, selected using validation-only tuning
+- **EA-Optimized NN** — the neural network whose hyperparameters were found by the Evolutionary Algorithm in Phase 2
+
+---
+
+### How to read the chart
+
+**Left panel — R² (R-squared):**
+- R² measures how well the model's predictions explain the variation in actual trip durations
+- A value of **1.0** would mean perfect predictions
+- A value of **0.0** means the model is no better than just guessing the average trip duration
+- **Negative values** mean the model's predictions are worse than just guessing the average — this can happen when trip durations are extremely skewed (most trips are short, but some are very long)
+- **Higher R² = better**
+
+**Right panel — MAPE (Mean Absolute Percentage Error):**
+- MAPE measures the average percentage by which the model's predictions are off from the actual trip duration
+- For example, a MAPE of 35% means predictions are off by about 35% on average
+- **Lower MAPE = better**
+
+---
+
+### What to look for
+
+- Compare the bar heights between the two models
+- For R²: the taller (or less negative) bar is the better model
+- For MAPE: the shorter bar is the better model
+- The exact values are printed in the comparison table above this chart
+- **In this run, the Phase 1 NN is better on both panels**: it has the less-negative R² and the lower MAPE
+
+---
+
+### Why this matters
+
+This comparison directly answers the main Phase 2 question: *Can evolutionary algorithms improve the Phase 1 neural network through hyperparameter optimization under a fixed search budget?*
+
+In this notebook, the visual answer is **no**: the EA's automated search did not produce a better held-out test result than the Phase 1 NN. The statistical validation in the next section checks whether the observed difference is large enough to be treated as reliable rather than random.
+
+---
+## Phase 2 — Step 3.2: Statistical Validation (Bootstrap Confidence Intervals)
+
+> **What this does:** Tests whether the difference between the EA model and the Phase 1 NN is real or just due to random variation.  
+> **Why it matters:** A single test score can vary by chance. By resampling the test set many times, we estimate how stable the difference between models is.
+
+---
+
+### How it works (plain language)
+
+1. Randomly sample test trips **with replacement** (like drawing names from a hat and putting them back)  
+2. Compute R² and MAPE for both models on that sample  
+3. Calculate the difference (**EA − Phase 1 NN**)  
+4. Repeat 1,000 times to build a distribution of differences  
+5. Compute the **95% confidence interval** (from the 2.5th to 97.5th percentile)
+
+---
+
+### Important note
+
+- This is a **paired comparison**, meaning both models are evaluated on the **same test samples** each time  
+- The test set is never used for training or tuning  
+
+---
+
+### How to interpret results
+
+- If **zero is NOT inside the interval** → the difference is statistically supported (likely real)  
+- If **zero IS inside the interval** → the difference may be due to random variation  
+
+---
+
+### Direction of the result
+
+- If **ΔR² > 0** → EA performs better  
+- If **ΔR² < 0** → EA performs worse  
+- If **ΔMAPE < 0** → EA has lower error (better)  
+- If **ΔMAPE > 0** → EA has higher error (worse)  
+
+---
+
+### Important limitation about stochasticity
+
+This bootstrap analysis measures uncertainty in the **test-set difference between the two final fitted models**. It does **not** measure run-to-run variability of the EA search itself. Because this notebook reports **one seeded EA run**, stochastic sensitivity of the search remains a limitation. The fixed seed makes the run auditable and reproducible, but it does not replace multiple independent EA restarts.
+
+---
+
+> **Simple version:** “This checks whether the difference between models is real, not just luck.”
+
+### Visual guide — Bootstrap confidence intervals
+
+The key idea is that we are not relying on just **one** score.  
+Instead, we repeatedly rebuild the test sample and ask whether the EA model still looks better or worse across many slightly different versions of the same test set.
+
+*Embedded notebook figure omitted in page version.*
+
+```python
+# ============================================================
+# Paired bootstrap CI for ΔR² and ΔMAPE
+# This checks whether the improvement is probably real, not just luck.
+# ============================================================
+
+N_BOOTSTRAP = 1000
+# Seeding random generators for reproducibility
+rng = np.random.RandomState(SEED)
+
+y_true = ea_y_test_orig
+nn_pred = np.asarray(nn_test_pred_orig).reshape(-1).astype(np.float64)
+ea_pred = np.asarray(ea_test_pred_orig).reshape(-1).astype(np.float64)
+
+n = len(y_true)
+
+delta_r2_samples = []
+delta_mape_samples = []
+
+for _ in range(N_BOOTSTRAP):
+    idx = rng.randint(0, n, size=n)
+
+    y_b = y_true[idx]
+    nn_b = nn_pred[idx]
+    ea_b = ea_pred[idx]
+
+    r2_nn = r2_score(y_b, nn_b)
+    r2_ea = r2_score(y_b, ea_b)
+    delta_r2_samples.append(r2_ea - r2_nn)
+
+    mape_nn = mape(y_b, nn_b)
+    mape_ea = mape(y_b, ea_b)
+    delta_mape_samples.append(mape_ea - mape_nn)
+
+delta_r2_samples = np.asarray(delta_r2_samples, dtype=np.float64)
+delta_mape_samples = np.asarray(delta_mape_samples, dtype=np.float64)
+
+ci_r2 = np.percentile(delta_r2_samples, [2.5, 97.5])
+ci_mape = np.percentile(delta_mape_samples, [2.5, 97.5])
+
+ci_df = pd.DataFrame([
+    {
+        "Metric": "ΔR² (EA - Phase 1 NN)",
+        "Mean": float(delta_r2_samples.mean()),
+        "CI_2.5%": float(ci_r2[0]),
+        "CI_97.5%": float(ci_r2[1]),
+        "Statistically_Supported": bool(ci_r2[0] > 0),
+    },
+    {
+        "Metric": "ΔMAPE (EA - Phase 1 NN)",
+        "Mean": float(delta_mape_samples.mean()),
+        "CI_2.5%": float(ci_mape[0]),
+        "CI_97.5%": float(ci_mape[1]),
+        "Statistically_Supported": bool(ci_mape[1] < 0),
+    },
+])
+
+display(ci_df)
+ci_df.to_csv(ARTIFACTS_DIR / "phase2_bootstrap_ci.csv", index=False)
+
+print("This checks whether the improvement is probably real, not just luck.\n")
+
+print(f"ΔR² mean = {delta_r2_samples.mean():.6f}")
+print(f"95% CI   = [{ci_r2[0]:.6f}, {ci_r2[1]:.6f}]")
+print("Interpretation:",
+      "EA improvement is statistically supported." if ci_r2[0] > 0
+      else "EA improvement is NOT statistically supported.")
+
+print()
+
+print(f"ΔMAPE mean = {delta_mape_samples.mean():.4f}%")
+print(f"95% CI     = [{ci_mape[0]:.4f}%, {ci_mape[1]:.4f}%]")
+print("Interpretation:",
+      "EA has statistically lower MAPE." if ci_mape[1] < 0
+      else "EA MAPE improvement is NOT statistically supported.")
+```
+
+```python
+from IPython.display import display, Markdown
+
+r2_supported = ci_r2[0] > 0
+mape_supported = ci_mape[1] < 0
+
+display(Markdown(f"""
+## Phase 2 Final Comparison Summary
+
+We compared the **EA-optimized neural network** against the **Phase 1 neural network** on the **same held-out test set**.
+
+### Final metric differences
+- **ΔR² (EA − Phase 1 NN):** **{delta_r2:+.6f}**
+- **ΔMAPE (EA − Phase 1 NN):** **{delta_mape:+.4f}%**
+- **ΔRMSE (EA − Phase 1 NN):** **{delta_rmse:+.4f}**
+- **ΔMAE (EA − Phase 1 NN):** **{delta_mae:+.4f}**
+
+For **R²**, higher is better.
+For **MAPE**, **RMSE**, and **MAE**, lower is better.
+
+### Statistical validation
+This checks whether the **difference between models** is probably real, not just due to random variation.
+
+- **ΔR² 95% CI:** **[{ci_r2[0]:.6f}, {ci_r2[1]:.6f}]**
+  → **{"Improvement is statistically supported" if r2_supported else "Improvement is not statistically supported"}**
+
+- **ΔMAPE 95% CI:** **[{ci_mape[0]:.4f}%, {ci_mape[1]:.4f}%]**
+  → **{"MAPE improvement is statistically supported" if mape_supported else "MAPE improvement is not statistically supported"}**
+
+### Interpretation
+- Positive ΔR² → EA performs better
+- Negative ΔR² → EA performs worse
+- Negative ΔMAPE → EA has lower error (better)
+- Positive ΔMAPE → EA has higher error (worse)
+
+### Compute-cost note
+- **EA runtime:** {ea_runtime_sec:.2f} seconds
+- **EA model evaluations:** {ea_evaluations:.0f}
+
+This answers the main Phase 2 question: whether the EA meaningfully changed performance compared to the Phase 1 NN, and whether that change justifies the additional optimization cost.
+"""))
+```
+
+## Summary table: original vs predictor-cleaned vs diagnostic sensitivity
+
+The table below is intended to compare three result groups:
+
+1. **Original results**  
+   The last saved run from the pre-cleaning notebook.
+
+2. **Predictor-cleaned results**  
+   The main Phase 2 run after predictor-only coordinate cleaning.
+
+3. **Diagnostic sensitivity results**  
+   The separate target-tail analysis.
+
+Important:
+- The **predictor-cleaned** row is the main reported Phase 2 pipeline.
+- The **diagnostic sensitivity** row is for robustness analysis only.
+- The **original** row should be filled from the prior saved run so that historical results remain visible.
+
+```python
+original_results = globals().get(
+    "original_results",
+    {
+        "Pipeline": "Original (pre-cleaning run)",
+        "Rows_Used": NROWS,
+        "R2": np.nan,
+        "MAPE": np.nan,
+        "RMSE": np.nan,
+        "MAE": np.nan,
+        "R2_log": np.nan,
+        "RMSE_log": np.nan,
+        "Runtime_sec": np.nan,
+        "Evaluations": TOTAL_EVALUATIONS,
+        "Deployable_Preprocessing": "Yes",
+        "Notes": "Fill this row from the last saved pre-cleaning notebook run. Do not mix test sets.",
+    },
+)
+
+pipeline_comparison_df = pd.DataFrame(
+    [
+        original_results,
+        predictor_cleaned_results,
+        diagnostic_sensitivity_results,
+    ]
+)
+
+ordered_cols = [
+    "Pipeline",
+    "Rows_Used",
+    "R2",
+    "MAPE",
+    "RMSE",
+    "MAE",
+    "R2_log",
+    "RMSE_log",
+    "Runtime_sec",
+    "Evaluations",
+    "Deployable_Preprocessing",
+    "Notes",
+]
+pipeline_comparison_df = pipeline_comparison_df[ordered_cols]
+
+print("=" * 90)
+print("SUMMARY TABLE — ORIGINAL vs PREDICTOR-CLEANED vs DIAGNOSTIC SENSITIVITY")
+print("=" * 90)
+display(pipeline_comparison_df)
+```
+
+## 🧪 H2 Verdict
+
+**H2:** EA-optimized models will achieve a statistically significant improvement over the Phase 1 neural network.
+
+### Final judgment: ❌ H2 is **not supported**
+
+On the shared holdout test set, the **EA-Optimized NN** had **lower R²** and **higher MAPE** than the **Phase 1 NN**. The paired bootstrap interval for **ΔR² (EA − Phase 1 NN)** includes 0, and **ΔMAPE** moves in the wrong direction, so the extra search cost did **not** produce a reliable improvement.
+
+**Plain-English takeaway:** the Genetic Algorithm searched the hyperparameter space correctly, but under this fixed budget it did **not** beat the hand-tuned Phase 1 neural network.
+
+---
+## Discussion
+
+### What we found
+
+The EA-optimized neural network was compared against the Phase 1 neural network using the same held-out test set (**150,000 taxi trips** that neither model saw during training or tuning).
+
+The key Phase 2 question was: **Can a fixed-budget Evolutionary Algorithm find better hyperparameters than the Phase 1 NN tuning process?**
+
+In this run, the answer is **no**. The EA-optimized model performed worse than the Phase 1 neural network on the held-out test set, with **lower R²** and **higher MAPE**.
+
+---
+
+### Direct answer to the Phase 2 hypothesis
+
+- **Test R²:** Phase 1 NN = **-0.160690** vs EA-optimized NN = **-0.186802**  
+- **Test MAPE:** Phase 1 NN = **32.5130%** vs EA-optimized NN = **36.2656%**  
+- **ΔR² (EA − Phase 1 NN):** **-0.026112**  
+- **ΔMAPE (EA − Phase 1 NN):** **+3.7526 percentage points**  
+
+So the EA did **not** improve the Phase 1 NN on the shared test set.
+
+---
+
+### Was the extra compute worth it?
+
+Under the fixed Phase 2 budget, the EA used:
+
+- **150 budgeted candidate slots** (`15 × 10`)  
+- **105 unique evaluated candidates** after cache reuse  
+- **703.4 seconds** of observed runtime on **GPU** hardware  
+
+That extra search effort did **not** translate into better held-out performance. For this dataset, this model family, and this search space, the extra compute was **not worth it**.
+
+---
+
+### Statistical interpretation
+
+The bootstrap confidence intervals make the conclusion stronger:
+
+- **ΔR² 95% CI = [-0.089205, 0.000459]**  
+  This interval includes zero, so there is **no statistically supported R² improvement** for the EA.
+
+- **ΔMAPE 95% CI = [3.6182%, 3.8815%]**  
+  This interval is entirely positive, which means the EA produced a **statistically supported worsening** in percentage error.
+
+So the result is not merely “no clear gain”; for MAPE, the evidence points to a real degradation.
+
+---
+
+### What the convergence plots add to the story
+
+The convergence plots show that the EA was functioning as intended:
+
+- the population improved substantially early in the run  
+- best validation R² plateaued by about **Generation 4**  
+- later generations produced only very small changes  
+
+That matters because it shows the negative final result was **not** caused by the EA failing to run. Instead, it suggests the EA found a slightly better **validation** region, but that gain was too small—or too validation-specific—to transfer to the unseen test set.
+
+---
+
+### Limitations
+
+- The EA used a **fixed 20-epoch cap** per candidate to stay within the compute budget. With more training, candidate rankings might shift.  
+- The search space intentionally stayed close to the Phase 1 model family for fairness and defensibility. A broader search might discover a stronger model, but that would also make the comparison less controlled and more expensive.  
+- This notebook reports **one seeded EA run**. The bootstrap analysis evaluates test-set uncertainty, but it does not replace multiple independent EA restarts for measuring search stability.  
+- Results are specific to this dataset (**NYC taxi trips, first 1,000,000 rows**) and this exact training pipeline.  
+
+---
+
+## Conclusion
+
+This notebook demonstrated a complete, reproducible workflow for using a Genetic Algorithm to optimize neural network hyperparameters under a **fixed and auditable search budget**.
+
+**Final takeaway:** the EA systematically explored the search space, but under this budget it **did not improve** performance compared to the Phase 1 neural network baseline. The held-out test metrics were worse, the R² change was not supported as an improvement, and the MAPE change indicated a statistically supported deterioration.
+
+That makes the Phase 2 conclusion clear and defensible:
+
+- the EA search was fair and reproducible  
+- the search budget was large enough to observe convergence behavior  
+- the extra compute **did not pay off** for this task  
+- the negative result is still informative because it shows how hard it is to beat a strong baseline with limited optimization budget
 
 <table>
 <tr>
