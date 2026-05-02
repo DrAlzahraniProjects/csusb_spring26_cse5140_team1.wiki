@@ -143,14 +143,7 @@ Outstanding contributors on the winning team receive **bonus points** toward the
 - 📊 [Regression & Prediction](Regression-and-prediction) — Predicting trip duration
 - 🧬 [Evolutionary Algorithms](Evolutionary-Algorithms-(EA)) — Nature-inspired optimization
 - ⚖️ [Comparing NN, EA, and FS](Comparing-NN,-EA,-FS) — Method trade-offs
-- 🧠 Neural Networks — _Coming soon_
-- 🔍 Fuzzy Systems — _Coming soon_
 - 🖥️ [NRP JupyterHub](NRP-JupyterHub) — Our supercomputer
-- 🔄 Reproducibility in ML — _Coming soon_
-- 📏 Evaluation Metrics — _Coming soon_
-- 🔧 Hyperparameter Tuning — _Coming soon_
-- ⚡ Optimization in ML — _Coming soon_
-- 🔎 Model Interpretability — _Coming soon_
 
 
 ### 🧪 Lab Sections (Phase 1)
